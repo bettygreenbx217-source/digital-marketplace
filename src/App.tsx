@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Category = "All" | "Email services" | "Business leads" | "Gift cards";
 const categories: Category[] = ["All", "Email services", "Business leads", "Gift cards"];
@@ -22,11 +22,11 @@ export default function App() {
     return matchCategory && (!q || p.name.toLowerCase().includes(q) || p.description.toLowerCase().includes(q));
   }), [activeCategory, search]);
 
-  useState(() => {
+  useEffect(() => {
     const webApp = (window as Window & { Telegram?: { WebApp?: { ready: () => void; expand: () => void } } }).Telegram?.WebApp;
-    webApp?.ready(); webApp?.expand();
-    return null;
-  });
+    webApp?.ready();
+    webApp?.expand();
+  }, []);
 
   return <main className="app-shell">
     <header className="topbar"><a className="brand" href="#home"><span className="brand-mark">D</span><span>digital<span className="brand-light">market</span></span></a><button className="avatar-button" aria-label="Profile">U</button></header>
