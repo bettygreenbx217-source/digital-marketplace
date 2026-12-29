@@ -407,7 +407,7 @@ export default function App() {
                       className="arrow-button"
                       aria-label={"View " + product.name}
                       onClick={() => setSelectedProduct(product)}
-                    >↗</button>
+                    ><span aria-hidden="true" style={{ display: "inline-grid", placeItems: "center", width: 20, height: 20, borderRadius: 6, background: "#102039", color: "#b7f36b", marginRight: 5 }}><svg viewBox="0 0 24 24" width="15" height="15" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 19V5h7a5 5 0 0 1 0 10H6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span>↗</button>
                   </div>
                 </article>
               ))}
