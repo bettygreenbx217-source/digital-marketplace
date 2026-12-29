@@ -1,17 +1,36 @@
+import {
+  siFacebook,
+  siInstagram,
+  siGmail,
+  siMicrosoftoutlook,
+  siLinkedin,
+  siPinterest,
+  siSnapchat,
+  siTiktok,
+  siYoutube,
+  siX,
+} from "simple-icons/icons";
+
 type Props = { category?: string | null; productName?: string | null; size?: number };
-type Brand = { match: RegExp; slug: string; hex: string; label: string };
+type Brand = {
+  match: RegExp;
+  icon: { path: string };
+  hex: string;
+  label: string;
+  foreground?: string;
+};
 
 const brands: Brand[] = [
-  { match: /facebook/, slug: "facebook", hex: "1877F2", label: "Facebook" },
-  { match: /instagram/, slug: "instagram", hex: "E4405F", label: "Instagram" },
-  { match: /gmail|email services|bulk email/, slug: "gmail", hex: "EA4335", label: "Gmail" },
-  { match: /outlook/, slug: "microsoftoutlook", hex: "0078D4", label: "Outlook" },
-  { match: /linkedin/, slug: "linkedin", hex: "0A66C2", label: "LinkedIn" },
-  { match: /pinterest/, slug: "pinterest", hex: "BD081C", label: "Pinterest" },
-  { match: /snapchat/, slug: "snapchat", hex: "FFFC00", label: "Snapchat" },
-  { match: /tiktok/, slug: "tiktok", hex: "111111", label: "TikTok" },
-  { match: /youtube/, slug: "youtube", hex: "FF0033", label: "YouTube" },
-  { match: /(^|\\s)x(\\s|$)|x services/, slug: "x", hex: "111111", label: "X" },
+  { match: /facebook/, icon: siFacebook, hex: "1877F2", label: "Facebook" },
+  { match: /instagram/, icon: siInstagram, hex: "E4405F", label: "Instagram" },
+  { match: /gmail|email services|bulk email/, icon: siGmail, hex: "EA4335", label: "Gmail" },
+  { match: /outlook/, icon: siMicrosoftoutlook, hex: "0078D4", label: "Outlook" },
+  { match: /linkedin/, icon: siLinkedin, hex: "0A66C2", label: "LinkedIn" },
+  { match: /pinterest/, icon: siPinterest, hex: "BD081C", label: "Pinterest" },
+  { match: /snapchat/, icon: siSnapchat, hex: "FFFC00", label: "Snapchat", foreground: "#111827" },
+  { match: /tiktok/, icon: siTiktok, hex: "111111", label: "TikTok" },
+  { match: /youtube/, icon: siYoutube, hex: "FF0033", label: "YouTube" },
+  { match: /(^|\\s)x(\\s|$)|x services/, icon: siX, hex: "111111", label: "X" },
 ];
 
 const generic: Array<{ match: RegExp; mark: string; color: string; label: string }> = [
@@ -31,22 +50,41 @@ export default function CategoryIcon({ category, productName, size = 44 }: Props
   const text = `${category ?? ""} ${productName ?? ""}`.toLowerCase();
   const brand = brands.find((item) => item.match.test(text));
   const fallback = generic.find((item) => item.match.test(text));
+
   return (
     <span
       title={brand?.label ?? fallback?.label ?? category ?? "Digital product"}
       aria-label={brand?.label ?? fallback?.label ?? category ?? "Digital product"}
       style={{
-        width: size, height: size, flex: `0 0 ${size}px`, borderRadius: Math.max(7, size * .23),
-        display: "inline-grid", placeItems: "center", overflow: "hidden",
+        width: size,
+        height: size,
+        flex: `0 0 ${size}px`,
+        borderRadius: Math.max(7, size * 0.23),
+        display: "inline-grid",
+        placeItems: "center",
+        overflow: "hidden",
         background: brand ? `#${brand.hex}` : fallback?.color ?? "#64748b",
-        color: "#fff", fontFamily: "Arial, Helvetica, sans-serif",
-        fontSize: fallback?.mark && fallback.mark.length > 2 ? size * .19 : size * .55,
-        fontWeight: 800, lineHeight: 1, boxShadow: "inset 0 0 0 1px #ffffff22",
+        color: brand?.foreground ?? "#fff",
+        fontFamily: "Arial, Helvetica, sans-serif",
+        fontSize: fallback?.mark && fallback.mark.length > 2 ? size * 0.19 : size * 0.55,
+        fontWeight: 800,
+        lineHeight: 1,
+        boxShadow: "inset 0 0 0 1px #ffffff22",
       }}
     >
-      {brand
-        ? <img src={`https://cdn.simpleicons.org/${brand.slug}/${brand.hex}`} alt={brand.label} width={size * .62} height={size * .62} style={{ objectFit: "contain" }} loading="lazy" />
-        : fallback?.mark ?? "◇"}
+      {brand ? (
+        <svg
+          viewBox="0 0 24 24"
+          width={size * 0.62}
+          height={size * 0.62}
+          role="img"
+          aria-label={brand.label}
+          focusable="false"
+          style={{ display: "block", fill: brand.foreground ?? "#fff" }}
+        >
+          <path d={brand.icon.path} />
+        </svg>
+      ) : fallback?.mark ?? "◇"}
     </span>
   );
 }
