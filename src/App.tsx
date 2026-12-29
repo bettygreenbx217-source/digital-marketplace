@@ -348,7 +348,7 @@ export default function App() {
                 {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
-              <span className="category-card-count">{category === "All" ? subProducts.length + " services" : subProducts.filter((s) => products.find((p) => p.id === s.product_id)?.category?.[0]?.name === category).length + " services"}</span>
+              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " products"}</span>
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
