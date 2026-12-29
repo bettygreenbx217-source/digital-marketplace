@@ -47,7 +47,9 @@ export default function ProductDashboard() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [serviceDraft, setServiceDraft] = useState<ServiceDraft>(emptyService);
-  const [activeTab, setActiveTab] = useState<"products" | "orders">("orders");
+  const [activeTab, setActiveTab] = useState<"products" | "categories" | "orders">("orders");
+  const [categoryName, setCategoryName] = useState("");
+  const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [orderFilter, setOrderFilter] = useState("all");
@@ -128,6 +130,17 @@ export default function ProductDashboard() {
     finally { setBusy(false); }
   }
 
+  async function saveCategory(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); setBusy(true); setError(""); setNotice("");
+    try {
+      const name = categoryName.trim();
+      await adminRequest("save_category", { id: editingCategory?.id, payload: { name, slug: slugify(name), is_active: true } });
+      setNotice(editingCategory ? "Category updated." : "Category created.");
+      setCategoryName(""); setEditingCategory(null); await loadData();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not save category."); }
+    finally { setBusy(false); }
+  }
+
   async function loadOrders() {
     setOrdersLoading(true); setError("");
     try { const data = await adminRequest("orders_load"); setOrders((data ?? []) as Order[]); }
@@ -153,10 +166,18 @@ export default function ProductDashboard() {
   return <main className="pd-page">
     <header className="pd-topbar"><a className="pd-brand" href="/admin"><span className="pd-mark">P</span> PlugMarket <span>/ Admin</span></a><div className="pd-user"><span>Verified Telegram admin</span><button onClick={() => { window.location.href = "/admin"; }}>Admin home</button></div></header>
     <div className="pd-layout">
-      <aside className="pd-sidebar"><span className="pd-kicker">WORKSPACE</span><button className={activeTab === "products" ? "pd-side-active" : ""} onClick={() => setActiveTab("products")}>▦　Product catalogue</button><button className={activeTab === "orders" ? "pd-side-active" : ""} onClick={() => void showOrders()}>▣　Orders & receipts</button><a href="/">↗　View marketplace</a><div className="pd-side-note"><b>Catalogue control</b><p>Manage products, services, stock and slots.</p></div></aside>
+      <aside className="pd-sidebar"><span className="pd-kicker">WORKSPACE</span><button className={activeTab === "products" ? "pd-side-active" : ""} onClick={() => setActiveTab("products")}>▦　Product catalogue</button><button className={activeTab === "categories" ? "pd-side-active" : ""} onClick={() => { setActiveTab("categories"); setEditorOpen(false); setError(""); setNotice(""); }}>▤　Categories</button><button className={activeTab === "orders" ? "pd-side-active" : ""} onClick={() => void showOrders()}>▣　Orders & receipts</button><a href="/">↗　View marketplace</a><div className="pd-side-note"><b>Catalogue control</b><p>Manage products, services, stock and slots.</p></div></aside>
       <section className="pd-content">
-        <div className="pd-heading"><div><span className="pd-kicker">OVERVIEW / PRODUCTS</span><h1>Product catalogue</h1><p>Manage your listings, prices and stock from one place.</p></div><button className="pd-primary pd-add" onClick={startNew}>＋ Add product</button></div>
-        {activeTab === "orders" ? <section className="pd-table-card" style={{marginTop:24}}>
+        <div className="pd-heading"><div><span className="pd-kicker">OVERVIEW / {activeTab === "categories" ? "CATEGORIES" : activeTab === "orders" ? "ORDERS" : "PRODUCTS"}</span><h1>{activeTab === "categories" ? "Categories" : activeTab === "orders" ? "Orders & receipts" : "Product catalogue"}</h1><p>{activeTab === "categories" ? "Create and organise the categories shown in your marketplace." : activeTab === "orders" ? "Review customer orders and payment receipts." : "Manage your listings, prices and stock from one place."}</p></div>{activeTab === "products" && <button className="pd-primary pd-add" onClick={startNew}>＋ Add product</button>}</div>
+        {activeTab === "categories" ? <>
+          {notice && <div className="pd-alert pd-success">{notice}</div>}{error && <div className="pd-alert pd-error">{error}</div>}
+          <section className="pd-editor" style={{marginTop:24}}><div className="pd-editor-head"><div><span className="pd-kicker">{editingCategory ? "UPDATE CATEGORY" : "NEW CATEGORY"}</span><h2>{editingCategory ? "Edit category" : "Add a category"}</h2></div>{editingCategory && <button className="pd-quiet" onClick={() => {setEditingCategory(null);setCategoryName("");}}>Cancel edit</button>}</div>
+            <form onSubmit={saveCategory}><div className="pd-form-grid"><label className="pd-wide">Category name<input required maxLength={60} value={categoryName} onChange={e => setCategoryName(e.target.value)} placeholder="e.g. Social Media" /></label></div><div className="pd-editor-actions"><button className="pd-primary" disabled={busy || !categoryName.trim()}>{busy ? "Saving…" : editingCategory ? "Save category" : "Create category"}</button></div></form>
+          </section>
+          <section className="pd-table-card" style={{marginTop:20}}><div className="pd-table-head"><div><h2>Marketplace categories</h2><p>{categories.length} active categor{categories.length === 1 ? "y" : "ies"}</p></div><button className="pd-quiet" onClick={() => void loadData()}>↻ Refresh</button></div>
+            {categories.length === 0 ? <div className="pd-empty"><h3>No categories yet</h3><p>Create your first category above.</p></div> : <div className="pd-product-list">{categories.map(c => <article className="pd-product-row" key={c.id}><div className="pd-thumb"><CategoryIcon category={c.name} size={38} /></div><div className="pd-product-info"><strong>{c.name}</strong><span>{products.filter(p => p.category_id === c.id).length} products assigned</span><small>/{c.slug}</small></div><button className="pd-quiet" onClick={() => {setEditingCategory(c);setCategoryName(c.name);}}>Edit</button></article>)}</div>}
+          </section>
+        </> : activeTab === "orders" ? <section className="pd-table-card" style={{marginTop:24}}>
           <div className="pd-table-head"><div><span className="pd-kicker">CUSTOMER PAYMENTS</span><h2>Orders & receipts</h2><p>Review submitted receipts before approving payment.</p></div><button className="pd-quiet" onClick={() => void loadOrders()} disabled={ordersLoading}>{ordersLoading ? "Loading…" : "↻ Refresh"}</button></div>
           {error && <div className="pd-alert pd-error" role="alert">{error}</div>}{notice && <div className="pd-alert pd-success">{notice}</div>}
           <div className="pd-toolbar"><select aria-label="Filter orders" value={orderFilter} onChange={e => setOrderFilter(e.target.value)}><option value="all">All orders</option><option value="pending">Awaiting payment</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select><span style={{color:"#aeb7c4",fontSize:13}}>{orders.length} recent orders</span></div>
