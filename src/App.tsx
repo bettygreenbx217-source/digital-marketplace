@@ -15,7 +15,7 @@ type Product = {
 };
 
 type SubProduct = { id:string; product_id:string; name:string; description:string|null; image_url:string|null; price:number; stock_quantity:number|null; available_slots:number|null; status:"active"|"draft"|"archived" };
-type Category = { id: string; name: string; slug: string };
+type Category = { id: string; name: string; slug: string; description?: string | null; image_url?: string | null; display_order?: number; is_featured?: boolean };
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-NG", {
@@ -73,7 +73,7 @@ export default function App() {
       setLoadError("");
 
       const [categoryResult, productResult, serviceResult] = await Promise.all([
-        supabase.from("categories").select("id,name,slug").eq("is_active", true).order("name"),
+        supabase.from("categories").select("id,name,slug,description,image_url,display_order,is_featured").eq("is_active", true).order("display_order").order("name"),
         supabase.from("products").select("id,name,description,image_url,price,category:categories(name),status").eq("status", "active").order("created_at", { ascending: false }),
         supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,status").eq("status", "active").order("created_at", { ascending: false }),
       ]);
@@ -348,7 +348,7 @@ export default function App() {
                 {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
-              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " products"}</span>
+              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " products"}</span>\n              {category !== "All" && categories.find(item => item.name === category)?.is_featured && <span className="category-featured-label">Featured</span>}
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
@@ -420,7 +420,7 @@ export default function App() {
         <section className="catalog-section" style={{paddingTop:28,minHeight:"70vh"}}>
           <button type="button" className="hero-link" onClick={() => setSelectedCategory(null)} style={{background:"transparent",border:0,cursor:"pointer",marginBottom:20}}>← Back to categories</button>
           <div className="section-heading">
-            <div><span className="eyebrow">BROWSE CATEGORY</span><h2>{selectedCategory.name}</h2><p className="muted-heading">Choose a product to explore its available services.</p></div>
+            <div><span className="eyebrow">BROWSE CATEGORY</span><h2>{selectedCategory.name}</h2><p className="muted-heading">{selectedCategory.description || "Choose a product to explore its available services."}</p></div>
             <span className="result-count">{products.filter(p => p.category?.[0]?.name === selectedCategory.name).length} products</span>
           </div>
           <div style={{display:"grid",gap:16,marginTop:22}}>
