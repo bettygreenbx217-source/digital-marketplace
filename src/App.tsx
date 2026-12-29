@@ -12,6 +12,7 @@ type Product = {
   price: number;
   stock_quantity: number | null;
   slots_available: number | null;
+  quality: string;
   category_id: string | null;
   category: { name: string }[] | null;
   subcategory?: { name: string }[] | null;
@@ -19,10 +20,11 @@ type Product = {
   status: "active" | "draft" | "archived";
 };
 
-type SubProduct = { id:string; product_id:string; name:string; description:string|null; image_url:string|null; price:number; stock_quantity:number|null; available_slots:number|null; status:"active"|"draft"|"archived" };
+type SubProduct = { id:string; product_id:string; name:string; description:string|null; image_url:string|null; price:number; stock_quantity:number|null; available_slots:number|null; quality:string; status:"active"|"draft"|"archived" };
 type Category = { id: string; name: string; slug: string; description?: string | null; image_url?: string | null; display_order?: number; is_featured?: boolean };
 
-const hasAvailableStock = (stockQuantity: number | null, slots: number | null) => stockQuantity !== null ? stockQuantity > 0 : slots !== null ? slots > 0 : true;
+const hasAvailableStock = (stockQuantity: number | null, slots: number | null) => (stockQuantity === null || stockQuantity > 0) && (slots === null || slots > 0);
+const getRemaining = (stockQuantity: number | null, slots: number | null) => { const limits = [stockQuantity, slots].filter((value): value is number => value !== null); return limits.length ? Math.min(...limits) : null; };
 
 const money = (amount: number) =>
   new Intl.NumberFormat("en-NG", {
@@ -81,8 +83,8 @@ export default function App() {
 
       const [categoryResult, productResult, serviceResult] = await Promise.all([
         supabase.from("categories").select("id,name,slug,description,image_url,display_order,is_featured").eq("is_active", true).order("display_order").order("name"),
-        supabase.from("products").select("id,name,description,image_url,price,stock_quantity,slots_available,category_id,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
-        supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,status").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("products").select("id,name,description,image_url,price,stock_quantity,slots_available,quality,category_id,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,quality,status").eq("status", "active").order("created_at", { ascending: false }),
       ]);
 
       if (cancelled) return;
@@ -279,7 +281,7 @@ export default function App() {
               <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{checkoutProduct.category?.[0]?.name ?? "Digital product"}</p>
               <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutService?.name ?? checkoutProduct.name}</h2>
               <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutService?.description || checkoutProduct.description || "Digital product from PlugMarket."}</p>
-              {checkoutService && <p style={{color:"#aeb7c4",fontSize:12}}>Stock: {checkoutService.stock_quantity ?? "Unlimited"} · Slots: {checkoutService.available_slots ?? "Unlimited"}</p>}
+              <p style={{color:"#aeb7c4",fontSize:12}}>Quality: {checkoutService?.quality ?? checkoutProduct.quality} · Stock: {checkoutService ? checkoutService.stock_quantity ?? "Unlimited" : checkoutProduct.stock_quantity ?? "Unlimited"} · Slots: {checkoutService ? checkoutService.available_slots ?? "Unlimited" : checkoutProduct.slots_available ?? "Unlimited"}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0", marginTop: 16, borderTop: "1px solid #ffffff18", borderBottom: "1px solid #ffffff18" }}>
                 <span style={{ color: "#aeb7c4" }}>Total</span>
                 <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutService?.price ?? checkoutProduct.price))}</strong>
@@ -428,7 +430,7 @@ export default function App() {
                   </div>
                   <span className="product-category">{product.category?.[0]?.name ?? "Digital product"}</span>
                   <h3>{product.name}</h3>
-                  <p>{product.description || "More information coming soon."}</p>
+                  <p>{product.description || "More information coming soon."}</p><small style={{display:"block",fontSize:11,color:"#aeb7c4",marginTop:5}}>Quality: {product.quality}</small>
                   <div className="product-card-bottom">
                     <strong>{subProducts.some(s => s.product_id === product.id) ? "View services" : money(Number(product.price))}</strong>
                     <button
@@ -469,20 +471,20 @@ export default function App() {
               return <article key={product.id} className="product-card" style={{padding:18}}>
                 <div style={{display:"flex",alignItems:"center",gap:14}}>
                   <div className="product-icon">{product.image_url ? <img src={product.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/> : <CategoryIcon category={selectedCategory.name} productName={product.name} size={42}/>}</div>
-                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.[0]?.name ? " / " + product.subcategory[0].name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
+                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.[0]?.name ? " / " + product.subcategory[0].name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p><small style={{display:"block",fontSize:10,color:"#aeb7c4",marginTop:4}}>Quality: {product.quality}</small></div>
                 </div>
                 {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
                   <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
                   {services.map(service => {
-                    const remaining = service.stock_quantity ?? service.available_slots;
-                    const unavailable = remaining === 0;
+                    const remaining = getRemaining(service.stock_quantity, service.available_slots);
+                    const unavailable = !hasAvailableStock(service.stock_quantity, service.available_slots);
                     return <div key={service.id} style={{display:"flex",alignItems:"center",gap:12,padding:12,border:"1px solid #ffffff18",borderRadius:12,background:"#0b1422"}}>
                       {service.image_url ? <img src={service.image_url} alt="" style={{width:48,height:48,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedCategory.name} productName={service.name} size={42}/>}
-                      <div style={{flex:1,minWidth:0}}><strong style={{fontSize:13}}>{service.name}</strong><p style={{fontSize:11,margin:"4px 0",color:"#aeb7c4"}}>{service.description || "Digital service"}</p><strong style={{fontSize:13,color:"#c8ff91"}}>{money(Number(service.price))}</strong><small style={{display:"block",fontSize:10,marginTop:4,color:remaining===0?"#ff8b8b":"#aeb7c4"}}>{remaining === null ? "Unlimited stock" : remaining === 0 ? "Out of stock" : `${remaining} in stock`}</small></div>
+                      <div style={{flex:1,minWidth:0}}><strong style={{fontSize:13}}>{service.name}</strong><p style={{fontSize:11,margin:"4px 0",color:"#aeb7c4"}}>{service.description || "Digital service"}</p><small style={{display:"block",fontSize:10,color:"#aeb7c4"}}>Quality: {service.quality}</small><strong style={{fontSize:13,color:"#c8ff91"}}>{money(Number(service.price))}</strong><small style={{display:"block",fontSize:10,marginTop:4,color:remaining===0?"#ff8b8b":"#aeb7c4"}}>{remaining === null ? "Unlimited stock" : remaining === 0 ? "Out of stock" : `${remaining} in stock`}</small></div>
                       <a href={unavailable ? undefined : "/checkout?product="+encodeURIComponent(product.id)+"&service="+encodeURIComponent(service.id)} aria-disabled={unavailable} style={{padding:"9px 12px",borderRadius:9,background:unavailable?"#374151":"#b7f36b",color:unavailable?"#9ca3af":"#102039",fontSize:12,fontWeight:700,textDecoration:"none",pointerEvents:unavailable?"none":"auto"}}>{unavailable ? "Sold out" : "Buy"}</a>
                     </div>;
                   })}
-                </div> : <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:16,borderTop:"1px solid #ffffff18",paddingTop:14}}><div><strong>{money(Number(product.price))}</strong><small style={{display:"block",fontSize:11,marginTop:5,color:(product.stock_quantity ?? product.slots_available)===0?"#ff8b8b":"#aeb7c4"}}>{product.stock_quantity === null && product.slots_available === null ? "Unlimited stock" : (product.stock_quantity ?? product.slots_available) === 0 ? "Out of stock" : `${product.stock_quantity ?? product.slots_available} in stock`}</small></div><a aria-disabled={(product.stock_quantity ?? product.slots_available)===0} href={(product.stock_quantity ?? product.slots_available)===0 ? undefined : "/checkout?product="+encodeURIComponent(product.id)} style={{padding:"10px 16px",borderRadius:9,background:(product.stock_quantity ?? product.slots_available)===0?"#374151":"#b7f36b",color:(product.stock_quantity ?? product.slots_available)===0?"#9ca3af":"#102039",fontWeight:700,textDecoration:"none",pointerEvents:(product.stock_quantity ?? product.slots_available)===0?"none":"auto"}}>{(product.stock_quantity ?? product.slots_available)===0 ? "Sold out" : "Buy now"}</a></div>}
+                </div> : <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:16,borderTop:"1px solid #ffffff18",paddingTop:14}}><div><strong>{money(Number(product.price))}</strong><small style={{display:"block",fontSize:11,marginTop:5,color:!hasAvailableStock(product.stock_quantity, product.slots_available)?"#ff8b8b":"#aeb7c4"}}>{!hasAvailableStock(product.stock_quantity, product.slots_available) ? "Out of stock" : getRemaining(product.stock_quantity, product.slots_available) === null ? "Unlimited stock" : `${getRemaining(product.stock_quantity, product.slots_available)} available`}</small></div><a aria-disabled={(product.stock_quantity ?? product.slots_available)===0} href={(product.stock_quantity ?? product.slots_available)===0 ? undefined : "/checkout?product="+encodeURIComponent(product.id)} style={{padding:"10px 16px",borderRadius:9,background:(product.stock_quantity ?? product.slots_available)===0?"#374151":"#b7f36b",color:(product.stock_quantity ?? product.slots_available)===0?"#9ca3af":"#102039",fontWeight:700,textDecoration:"none",pointerEvents:(product.stock_quantity ?? product.slots_available)===0?"none":"auto"}}>{(product.stock_quantity ?? product.slots_available)===0 ? "Sold out" : "Buy now"}</a></div>}
               </article>;
             })}
             {products.filter(p => p.category_id === selectedCategory.id).length === 0 && <div className="empty-state"><h3>No products in this category yet</h3><p>New listings will appear here when published.</p></div>}
