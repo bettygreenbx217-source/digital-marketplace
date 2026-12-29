@@ -12,8 +12,9 @@ type Product = {
   price: number;
   stock_quantity: number | null;
   slots_available: number | null;
-  category: { name: string }[] | null;
-  subcategory?: { name: string }[] | null;
+  category_id: string | null;
+  category: { name: string } | null;
+  subcategory?: { name: string } | null;
   subcategory_id?: string | null;
   status: "active" | "draft" | "archived";
 };
@@ -78,7 +79,7 @@ export default function App() {
 
       const [categoryResult, productResult, serviceResult] = await Promise.all([
         supabase.from("categories").select("id,name,slug,description,image_url,display_order,is_featured").eq("is_active", true).order("display_order").order("name"),
-        supabase.from("products").select("id,name,description,image_url,price,stock_quantity,slots_available,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("products").select("id,name,description,image_url,price,stock_quantity,slots_available,category_id,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
         supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,status").eq("status", "active").order("created_at", { ascending: false }),
       ]);
 
@@ -217,7 +218,7 @@ export default function App() {
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
-      const productCategory = product.category?.[0]?.name ?? "Other";
+      const productCategory = product.category?.name ?? "Other";
       const matchesCategory =
         activeCategory === "All" || productCategory === activeCategory;
       const matchesSearch =
@@ -450,7 +451,7 @@ export default function App() {
               return <article key={product.id} className="product-card" style={{padding:18}}>
                 <div style={{display:"flex",alignItems:"center",gap:14}}>
                   <div className="product-icon">{product.image_url ? <img src={product.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/> : <CategoryIcon category={selectedCategory.name} productName={product.name} size={42}/>}</div>
-                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.[0]?.name ? " / " + product.subcategory[0].name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
+                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.name ? " / " + product.subcategory[0].name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
                 </div>
                 {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
                   <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
@@ -475,7 +476,7 @@ export default function App() {
         <div role="presentation" onClick={() => setSelectedProduct(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(5, 10, 20, .78)", display: "grid", placeItems: "center", padding: 18, overflowY: "auto" }}>
           <section role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" onClick={(event) => event.stopPropagation()} style={{ position: "relative", width: "min(100%, 520px)", maxHeight: "90vh", overflowY: "auto", background: "#111827", color: "#f8fafc", border: "1px solid rgba(255,255,255,.12)", borderRadius: 22, padding: 22, boxShadow: "0 24px 80px rgba(0,0,0,.45)" }}>
             <button onClick={() => setSelectedProduct(null)} aria-label="Close product details" style={{ position: "absolute", top: 14, right: 14, border: 0, borderRadius: 99, width: 36, height: 36, background: "#263244", color: "white", fontSize: 22, cursor: "pointer" }}>×</button>
-            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)" }}><CategoryIcon category={selectedProduct.category?.[0]?.name} productName={selectedProduct.name} size={76} /></div>}
+            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)" }}><CategoryIcon category={selectedProduct.category?.name} productName={selectedProduct.name} size={76} /></div>}
             <span className="product-category">{selectedProduct.category?.[0]?.name ?? "Digital product"}</span>
             <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
             <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Choose one of the available services below."}</p>
