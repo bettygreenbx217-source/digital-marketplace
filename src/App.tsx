@@ -345,7 +345,7 @@ export default function App() {
               }}
             >
               <span className="category-card-icon">
-                {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
+                {category === "All" ? <span className="all-category-mark">✦</span> : categories.find(item => item.name === category)?.image_url ? <img src={categories.find(item => item.name === category)?.image_url ?? ""} alt="" style={{width:66,height:66,objectFit:"cover",borderRadius:16}} /> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
               <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " products"}</span>\n              {category !== "All" && categories.find(item => item.name === category)?.is_featured && <span className="category-featured-label">Featured</span>}
