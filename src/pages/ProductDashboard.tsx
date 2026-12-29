@@ -9,6 +9,9 @@ type Product = {
   status: "active" | "draft" | "archived"; category_id: string | null;
   category?: { name: string }[] | null; created_at: string;
 };
+type SubProduct = { id:string; product_id:string; name:string; slug:string; description:string|null; price:number; image_url:string|null; stock_quantity:number|null; available_slots:number|null; status:"active"|"draft"|"archived" };
+type ServiceDraft = { name:string; description:string; price:string; image_url:string; stock_quantity:string; available_slots:string; status:"active"|"draft" };
+const emptyService: ServiceDraft = { name:"", description:"", price:"", image_url:"", stock_quantity:"", available_slots:"", status:"draft" };
 type Draft = {
   name: string; description: string; price: string; category_id: string;
   image_url: string; stock_quantity: string; status: "active" | "draft";
@@ -25,6 +28,10 @@ export default function ProductDashboard() {
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
+  const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
+  const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
+  const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
+  const [serviceDraft, setServiceDraft] = useState<ServiceDraft>(emptyService);
   const [categories, setCategories] = useState<Category[]>([]);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -36,14 +43,17 @@ export default function ProductDashboard() {
   const [error, setError] = useState("");
 
   const loadData = useCallback(async () => {
-    const [p, c] = await Promise.all([
+    const [p, c, s] = await Promise.all([
       supabase.from("products").select("id,name,slug,description,image_url,price,stock_quantity,status,category_id,category:categories(name),created_at").order("created_at", { ascending: false }),
-      supabase.from("categories").select("id,name,slug").eq("is_active", true).order("name")
+      supabase.from("categories").select("id,name,slug").eq("is_active", true).order("name"),
+      supabase.from("sub_products").select("*").order("created_at", { ascending: false })
     ]);
     if (p.error) throw p.error;
     if (c.error) throw c.error;
+    if (s.error) throw s.error;
     setProducts((p.data ?? []) as Product[]);
     setCategories(c.data ?? []);
+    setSubProducts((s.data ?? []) as SubProduct[]);
   }, []);
 
   const checkAdmin = useCallback(async () => {
@@ -117,6 +127,31 @@ export default function ProductDashboard() {
     setNotice(editing ? "Product updated." : "Product created.");
     setEditing(null); setDraft(emptyDraft);
     try { await loadData(); } catch (e) { setError(e instanceof Error ? e.message : "Saved, but refresh failed."); }
+    setBusy(false);
+  }
+
+  async function saveService(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedProductId) return;
+    setBusy(true); setError(""); setNotice("");
+    const payload = { product_id:selectedProductId, name:serviceDraft.name.trim(), slug:slugify(serviceDraft.name), description:serviceDraft.description.trim() || null, price:Number(serviceDraft.price), image_url:serviceDraft.image_url.trim() || null, stock_quantity:serviceDraft.stock_quantity === "" ? null : Number(serviceDraft.stock_quantity), available_slots:serviceDraft.available_slots === "" ? null : Number(serviceDraft.available_slots), status:serviceDraft.status };
+    const result = editingServiceId
+      ? await supabase.from("sub_products").update(payload).eq("id",editingServiceId)
+      : await supabase.from("sub_products").insert(payload);
+    if (result.error) setError(result.error.message);
+    else { setNotice(editingServiceId ? "Service updated." : "Service added."); setEditingServiceId(null); setServiceDraft(emptyService); await loadData(); }
+    setBusy(false);
+  }
+
+  function editService(service: SubProduct) {
+    setEditingServiceId(service.id);
+    setServiceDraft({ name:service.name, description:service.description ?? "", price:String(service.price), image_url:service.image_url ?? "", stock_quantity:service.stock_quantity === null ? "" : String(service.stock_quantity), available_slots:service.available_slots === null ? "" : String(service.available_slots), status:service.status === "active" ? "active" : "draft" });
+  }
+
+  async function deleteService(service: SubProduct) {
+    if (!window.confirm("Delete service " + service.name + "?")) return;
+    setBusy(true); const { error: e } = await supabase.from("sub_products").delete().eq("id",service.id);
+    if (e) setError(e.message); else { setNotice("Service deleted."); await loadData(); }
     setBusy(false);
   }
 
@@ -209,8 +244,24 @@ export default function ProductDashboard() {
                     <div className="pd-thumb">{product.image_url ? <img src={product.image_url} alt="" /> : <CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={44} />}</div>
                     <div className="pd-product-info"><strong>{product.name}</strong><span>{product.category?.[0]?.name ?? "Uncategorised"} · {money(Number(product.price))}</span><small>{product.stock_quantity === null ? "Unlimited stock" : product.stock_quantity + " in stock"}</small></div>
                     <span className={"pd-status pd-" + product.status}>{product.status}</span>
-                    <div className="pd-actions"><button onClick={() => startEdit(product)}>Edit</button><select aria-label={"Change status for " + product.name} value={product.status} disabled={busy} onChange={e => void changeStatus(product,e.target.value as Product["status"])}><option value="active">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select><button className="pd-delete" onClick={() => void removeProduct(product)}>Delete</button></div>
+                    <div className="pd-actions"><button onClick={() => startEdit(product)}>Edit</button><select aria-label={"Change status for " + product.name} value={product.status} disabled={busy} onChange={e => void changeStatus(product,e.target.value as Product["status"])}><option value="active">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select><button className="pd-delete" onClick={() => void removeProduct(product)}>Delete</button><button onClick={() => { setSelectedProductId(selectedProductId === product.id ? null : product.id); setEditingServiceId(null); setServiceDraft(emptyService); }}>Services ({subProducts.filter(s => s.product_id === product.id).length})</button></div>
                   </article>
+                  {selectedProductId === product.id && <section className="pd-editor" style={{ margin:"0 0 18px" }}>
+                    <div className="pd-editor-head"><div><span className="pd-kicker">SUB-PRODUCTS / SERVICES</span><h2>Services inside {product.name}</h2></div><button className="pd-quiet" onClick={() => setSelectedProductId(null)}>Close</button></div>
+                    <form onSubmit={saveService}>
+                      <div className="pd-form-grid">
+                        <label>Service name<input required value={serviceDraft.name} onChange={e => setServiceDraft({...serviceDraft,name:e.target.value})} placeholder="e.g. Facebook Followers" /></label>
+                        <label>Price (₦)<input required type="number" min="0" value={serviceDraft.price} onChange={e => setServiceDraft({...serviceDraft,price:e.target.value})} /></label>
+                        <label>Stock quantity<input type="number" min="0" placeholder="Blank = unlimited" value={serviceDraft.stock_quantity} onChange={e => setServiceDraft({...serviceDraft,stock_quantity:e.target.value})} /></label>
+                        <label>Available slots<input type="number" min="0" placeholder="Blank = unlimited" value={serviceDraft.available_slots} onChange={e => setServiceDraft({...serviceDraft,available_slots:e.target.value})} /></label>
+                        <label className="pd-wide">Image URL<input type="url" value={serviceDraft.image_url} onChange={e => setServiceDraft({...serviceDraft,image_url:e.target.value})} placeholder="https://…" /></label>
+                        <label className="pd-wide">Description<textarea rows={2} value={serviceDraft.description} onChange={e => setServiceDraft({...serviceDraft,description:e.target.value})} /></label>
+                        <label>Status<select value={serviceDraft.status} onChange={e => setServiceDraft({...serviceDraft,status:e.target.value as ServiceDraft["status"]})}><option value="draft">Draft</option><option value="active">Publish</option></select></label>
+                      </div>
+                      <div className="pd-editor-actions"><button type="button" className="pd-quiet" onClick={() => {setEditingServiceId(null);setServiceDraft(emptyService);}}>Clear</button><button className="pd-primary" disabled={busy}>{busy ? "Saving…" : editingServiceId ? "Update service" : "Add service"}</button></div>
+                    </form>
+                    <div className="pd-product-list">{subProducts.filter(s => s.product_id === product.id).map(service => <article className="pd-product-row" key={service.id}><div className="pd-product-info"><strong>{service.name}</strong><span>{money(Number(service.price))}</span><small>Stock: {service.stock_quantity ?? "Unlimited"} · Slots: {service.available_slots ?? "Unlimited"} · {service.status}</small></div><div className="pd-actions"><button onClick={() => editService(service)}>Edit</button><button className="pd-delete" onClick={() => void deleteService(service)}>Delete</button></div></article>)}</div>
+                  </section>}
                 ))}
               </div>}
           </section>
