@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 
 type TelegramWebApp = { openTelegramLink?: (url: string) => void };
 declare global { interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
@@ -20,7 +20,7 @@ export default function AdminMiniApp() {
   useEffect(() => {
     if (sessionStorage.getItem("pm_admin_unlocked") === "1") setAllowed(true);
   }, []);
-  async function unlock(event: React.FormEvent<HTMLFormElement>) {
+  async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError("");
