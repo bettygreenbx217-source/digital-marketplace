@@ -161,9 +161,10 @@ export default function ProductDashboard() {
               {o.payment_reference && <small>Reference: {o.payment_reference}</small>}
               <div style={{marginTop:8}}>{(o.items ?? []).map(i => <small key={i.id} style={{display:"block"}}>{i.product_name} × {i.quantity} — {money(Number(i.line_total ?? i.unit_price))}</small>)}</div>
               <strong style={{display:"block",marginTop:8,color:"#c8ff91"}}>{money(Number(o.total_amount))}</strong>
-              {o.receipt_url ? <a href={o.receipt_url} target="_blank" rel="noreferrer" className="pd-quiet" style={{display:"inline-flex",marginTop:10,textDecoration:"none"}}>View payment receipt ↗</a> : <small>Receipt link unavailable</small>}
+              
             </div>
             <div style={{display:"grid",gap:8,justifyItems:"end"}}>
+              {o.receipt_url ? <a href={o.receipt_url} target="_blank" rel="noreferrer" className="pd-quiet" style={{display:"inline-flex",textDecoration:"none"}}>🧾 Receipt ↗</a> : <span className="pd-quiet" style={{opacity:.6}}>No receipt</span>}
               <span className={"pd-status " + (o.payment_status === "verified" ? "pd-active" : o.payment_status === "rejected" ? "pd-archived" : "pd-draft")}>{o.payment_status || "pending"}</span>
               {o.payment_status !== "verified" && o.payment_status !== "rejected" && <><button className="pd-primary" disabled={orderBusy === o.id} onClick={() => void decideOrder(o,"verified")}>{orderBusy === o.id ? "Updating…" : "Verify payment"}</button><button className="pd-delete" disabled={orderBusy === o.id} onClick={() => void decideOrder(o,"rejected")}>Reject payment</button></>}
             </div>
