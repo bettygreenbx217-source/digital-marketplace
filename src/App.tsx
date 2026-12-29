@@ -22,7 +22,7 @@ const money = (amount: number) =>
   }).format(amount);
 
 export default function App() {
-  if (window.location.pathname.replace(/\\/+$/, "") === "/dashboard/products") return <ProductDashboard />;
+  if ((window.location.pathname.endsWith("/") ? window.location.pathname.slice(0, -1) : window.location.pathname) === "/dashboard/products") return <ProductDashboard />;
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState("All");
