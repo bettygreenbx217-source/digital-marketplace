@@ -443,15 +443,15 @@ export default function App() {
           <button type="button" className="hero-link" onClick={() => setSelectedCategory(null)} style={{background:"transparent",border:0,cursor:"pointer",marginBottom:20}}>← Back to categories</button>
           <div className="section-heading">
             <div><span className="eyebrow">BROWSE CATEGORY</span><h2>{selectedCategory.name}</h2><p className="muted-heading">{selectedCategory.description || "Choose a product to explore its available services."}</p></div>
-            <span className="result-count">{products.filter(p => p.category?.[0]?.name === selectedCategory.name).length} products</span>
+            <span className="result-count">{products.filter(p => p.category_id === selectedCategory.id).length} products</span>
           </div>
           <div style={{display:"grid",gap:16,marginTop:22}}>
-            {products.filter(p => p.category?.[0]?.name === selectedCategory.name).map(product => {
+            {products.filter(p => p.category_id === selectedCategory.id).map(product => {
               const services = subProducts.filter(s => s.product_id === product.id);
               return <article key={product.id} className="product-card" style={{padding:18}}>
                 <div style={{display:"flex",alignItems:"center",gap:14}}>
                   <div className="product-icon">{product.image_url ? <img src={product.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/> : <CategoryIcon category={selectedCategory.name} productName={product.name} size={42}/>}</div>
-                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.name ? " / " + product.subcategory[0].name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
+                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.name ? " / " + product.subcategory.name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
                 </div>
                 {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
                   <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
@@ -467,7 +467,7 @@ export default function App() {
                 </div> : <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:16,borderTop:"1px solid #ffffff18",paddingTop:14}}><div><strong>{money(Number(product.price))}</strong><small style={{display:"block",fontSize:11,marginTop:5,color:(product.stock_quantity ?? product.slots_available)===0?"#ff8b8b":"#aeb7c4"}}>{product.stock_quantity === null && product.slots_available === null ? "Unlimited stock" : (product.stock_quantity ?? product.slots_available) === 0 ? "Out of stock" : `${product.stock_quantity ?? product.slots_available} in stock`}</small></div><a aria-disabled={(product.stock_quantity ?? product.slots_available)===0} href={(product.stock_quantity ?? product.slots_available)===0 ? undefined : "/checkout?product="+encodeURIComponent(product.id)} style={{padding:"10px 16px",borderRadius:9,background:(product.stock_quantity ?? product.slots_available)===0?"#374151":"#b7f36b",color:(product.stock_quantity ?? product.slots_available)===0?"#9ca3af":"#102039",fontWeight:700,textDecoration:"none",pointerEvents:(product.stock_quantity ?? product.slots_available)===0?"none":"auto"}}>{(product.stock_quantity ?? product.slots_available)===0 ? "Sold out" : "Buy now"}</a></div>}
               </article>;
             })}
-            {products.filter(p => p.category?.[0]?.name === selectedCategory.name).length === 0 && <div className="empty-state"><h3>No products in this category yet</h3><p>New listings will appear here when published.</p></div>}
+            {products.filter(p => p.category_id === selectedCategory.id).length === 0 && <div className="empty-state"><h3>No products in this category yet</h3><p>New listings will appear here when published.</p></div>}
           </div>
         </section>
       )}
