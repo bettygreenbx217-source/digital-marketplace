@@ -25,7 +25,7 @@ const money = (amount: number) =>
   }).format(amount);
 
 export default function App() {
-  const currentPath = window.location.pathname.replace(/\\/+$/, "") || "/";
+  const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
   const [products, setProducts] = useState<Product[]>([]);
