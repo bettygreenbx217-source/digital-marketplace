@@ -40,7 +40,7 @@ export default function ProductDashboard() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [serviceDraft, setServiceDraft] = useState<ServiceDraft>(emptyService);
-  const [activeTab, setActiveTab] = useState<"products" | "orders">("products");
+  const [activeTab, setActiveTab] = useState<"products" | "orders">("orders");
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [orderFilter, setOrderFilter] = useState("all");
@@ -56,7 +56,7 @@ export default function ProductDashboard() {
   useEffect(() => {
     let live = true;
     (async () => {
-      try { await loadData(); }
+      try { await loadData(); await loadOrders(); }
       catch (e) { if (live) setError(e instanceof Error ? e.message : "Could not verify Telegram admin access."); }
       finally { if (live) setChecking(false); }
     })();
