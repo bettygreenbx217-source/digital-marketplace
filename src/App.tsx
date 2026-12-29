@@ -13,7 +13,7 @@ type Product = {
   stock_quantity: number | null;
   slots_available: number | null;
   category_id: string | null;
-  category: { name: string } | null;
+  category: { name: string }[] | null;
   subcategory?: { name: string } | null;
   subcategory_id?: string | null;
   status: "active" | "draft" | "archived";
@@ -218,7 +218,7 @@ export default function App() {
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
-      const productCategory = product.category?.name ?? "Other";
+      const productCategory = product.category?.[0]?.name ?? "Other";
       const matchesCategory =
         activeCategory === "All" || productCategory === activeCategory;
       const matchesSearch =
@@ -274,7 +274,7 @@ export default function App() {
               <a className="hero-link" href="/">Back to PlugMarket</a>
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
-              <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{checkoutProduct.category?.name ?? "Digital product"}</p>
+              <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{checkoutProduct.category?.[0]?.name ?? "Digital product"}</p>
               <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutService?.name ?? checkoutProduct.name}</h2>
               <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutService?.description || checkoutProduct.description || "Digital product from PlugMarket."}</p>
               {checkoutService && <p style={{color:"#aeb7c4",fontSize:12}}>Stock: {checkoutService.stock_quantity ?? "Unlimited"} · Slots: {checkoutService.available_slots ?? "Unlimited"}</p>}
@@ -345,7 +345,7 @@ export default function App() {
       </header>
 
       {!selectedCategory && <>
-      <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={product.category?.name} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
+      <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
           <div><span className="eyebrow">THE MARKETPLACE</span><h2>Categories. <span className="muted-heading">Get straight to it.</span></h2></div>
@@ -369,7 +369,7 @@ export default function App() {
                 {category === "All" ? <span className="all-category-mark">✦</span> : categories.find(item => item.name === category)?.image_url ? <img src={categories.find(item => item.name === category)?.image_url ?? ""} alt="" style={{width:66,height:66,objectFit:"cover",borderRadius:16}} /> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
-              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.name === category).length + " products"}</span>
+              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " products"}</span>
               {category !== "All" && categories.find(item => item.name === category)?.is_featured && <span className="category-featured-label">Featured</span>}
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
@@ -405,10 +405,10 @@ export default function App() {
               {visibleProducts.map((product) => (
                 <article className="product-card" key={product.id}>
                   <div className="product-card-top">
-                    <div className="product-icon"><CategoryIcon category={product.category?.name} productName={product.name} size={42} /></div>
+                    <div className="product-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42} /></div>
                     <span className="product-tag">{product.stock_quantity === null && product.slots_available === null ? "Available" : (product.stock_quantity ?? product.slots_available ?? 0) > 0 ? `${product.stock_quantity ?? product.slots_available} in stock` : "Out of stock"}</span>
                   </div>
-                  <span className="product-category">{product.category?.name ?? "Digital product"}</span>
+                  <span className="product-category">{product.category?.[0]?.name ?? "Digital product"}</span>
                   <h3>{product.name}</h3>
                   <p>{product.description || "More information coming soon."}</p>
                   <div className="product-card-bottom">
@@ -451,7 +451,7 @@ export default function App() {
               return <article key={product.id} className="product-card" style={{padding:18}}>
                 <div style={{display:"flex",alignItems:"center",gap:14}}>
                   <div className="product-icon">{product.image_url ? <img src={product.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/> : <CategoryIcon category={selectedCategory.name} productName={product.name} size={42}/>}</div>
-                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.name ? " / " + product.subcategory.name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
+                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.[0]?.name ? " / " + product.subcategory.name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
                 </div>
                 {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
                   <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
@@ -476,8 +476,8 @@ export default function App() {
         <div role="presentation" onClick={() => setSelectedProduct(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(5, 10, 20, .78)", display: "grid", placeItems: "center", padding: 18, overflowY: "auto" }}>
           <section role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" onClick={(event) => event.stopPropagation()} style={{ position: "relative", width: "min(100%, 520px)", maxHeight: "90vh", overflowY: "auto", background: "#111827", color: "#f8fafc", border: "1px solid rgba(255,255,255,.12)", borderRadius: 22, padding: 22, boxShadow: "0 24px 80px rgba(0,0,0,.45)" }}>
             <button onClick={() => setSelectedProduct(null)} aria-label="Close product details" style={{ position: "absolute", top: 14, right: 14, border: 0, borderRadius: 99, width: 36, height: 36, background: "#263244", color: "white", fontSize: 22, cursor: "pointer" }}>×</button>
-            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)" }}><CategoryIcon category={selectedProduct.category?.name} productName={selectedProduct.name} size={76} /></div>}
-            <span className="product-category">{selectedProduct.category?.name ?? "Digital product"}</span>
+            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)" }}><CategoryIcon category={selectedProduct.category?.[0]?.name} productName={selectedProduct.name} size={76} /></div>}
+            <span className="product-category">{selectedProduct.category?.[0]?.name ?? "Digital product"}</span>
             <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
             <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Choose one of the available services below."}</p>
             {subProducts.filter(s => s.product_id === selectedProduct.id).length > 0 ? <div style={{display:"grid",gap:10,marginTop:18}}>
@@ -485,7 +485,7 @@ export default function App() {
               {subProducts.filter(s => s.product_id === selectedProduct.id).map(service => {
                 const unavailable = service.stock_quantity === 0 || service.available_slots === 0;
                 return <article key={service.id} style={{display:"flex",gap:12,alignItems:"center",padding:12,border:"1px solid #ffffff1c",borderRadius:13,background:"#0b1422"}}>
-                  {service.image_url ? <img src={service.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedProduct.category?.name} productName={service.name} size={48}/>}
+                  {service.image_url ? <img src={service.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedProduct.category?.[0]?.name} productName={service.name} size={48}/>}
                   <div style={{flex:1,minWidth:0}}><strong>{service.name}</strong><p style={{margin:"4px 0",fontSize:12,color:"#aeb7c4"}}>{service.description || "Available service"}</p><strong style={{color:"#c8ff91"}}>{money(Number(service.price))}</strong><p style={{margin:"3px 0 0",fontSize:10,color:"#91a0b4"}}>Stock: {service.stock_quantity ?? "Unlimited"} · Slots: {service.available_slots ?? "Unlimited"}</p></div>
                   <a aria-disabled={unavailable} href={unavailable ? undefined : "/checkout?product="+encodeURIComponent(selectedProduct.id)+"&service="+encodeURIComponent(service.id)} style={{padding:"9px 12px",borderRadius:9,background:unavailable?"#374151":"#b7f36b",color:unavailable?"#9ca3af":"#102039",fontSize:12,fontWeight:700,textDecoration:"none",pointerEvents:unavailable?"none":"auto"}}>{unavailable ? "Sold out" : "Buy"}</a>
                 </article>;
