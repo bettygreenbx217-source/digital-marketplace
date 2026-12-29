@@ -134,3 +134,16 @@
 .pm-admin-footer{max-width:760px;margin:25px auto 0;padding-top:14px;border-top:1px solid #ffffff12;display:flex;justify-content:space-between;color:#657488;font-size:8px;letter-spacing:1px}
 .pm-admin-denied{min-height:75vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.pm-admin-denied h1{font:600 22px "Space Grotesk"}.pm-admin-denied p{max-width:280px;color:#9aa8b8;font-size:12px;line-height:1.6}
 @media(min-width:620px){.pm-admin-page{padding-top:30px}.pm-admin-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.pm-admin-card{min-height:150px;padding:18px}}
+
+.pm-admin-login{width:min(100%,370px);min-height:70vh;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.pm-admin-login h1{margin:17px 0 6px;font:600 27px "Space Grotesk"}
+.pm-admin-login>p{margin:0 0 22px;color:#9aa8b8;font-size:12px;line-height:1.6}
+.pm-admin-login form{width:100%;display:grid;gap:10px;text-align:left}
+.pm-admin-login label{color:#c5cfda;font-size:11px;font-weight:700}
+.pm-admin-login input{width:100%;box-sizing:border-box;padding:14px;border:1px solid #ffffff24;border-radius:11px;background:#111a26;color:#fff;font:inherit;outline:none}
+.pm-admin-login input:focus{border-color:#b7f36b}
+.pm-admin-login form button{padding:14px;border:0;border-radius:11px;background:#b7f36b;color:#14200d;font-weight:800;cursor:pointer}
+.pm-admin-login form button:disabled{opacity:.6}
+.pm-admin-login>small{margin-top:18px;color:#68788c;font-size:9px}
+.pm-admin-error{margin-top:13px;color:#ff9b9b;font-size:11px}
+.pm-admin-logout{border:1px solid #ffffff25;border-radius:9px;padding:8px 12px;background:#ffffff0b;color:#dbe5ef;font-size:10px}
