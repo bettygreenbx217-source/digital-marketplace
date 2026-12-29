@@ -15,6 +15,7 @@ async function adminRequest(action: string, extra: Record<string, unknown> = {})
 type Category = { id: string; name: string; slug: string };
 type Product = { id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number; stock_quantity: number | null; slots_available?: number; status: "active" | "draft" | "archived"; category_id: string | null; category?: { name: string }[] | null; created_at: string };
 type SubProduct = { id: string; product_id: string; name: string; slug: string; description: string | null; price: number; image_url: string | null; stock_quantity: number | null; available_slots: number | null; status: "active" | "draft" | "archived" };
+type Order = { id:string; order_number:string; status:string; payment_status:string; total_amount:number; currency:string; customer_name:string; customer_email:string|null; customer_phone:string|null; created_at:string; payment_method:string|null; payment_reference:string|null; receipt_url:string|null; items:{id:string;product_name:string;unit_price:number;quantity:number;line_total:number}[] };
 type Draft = { name: string; description: string; price: string; category_id: string; image_url: string; stock_quantity: string; slots_available: string; status: "active" | "draft" };
 type ServiceDraft = { name: string; description: string; price: string; image_url: string; stock_quantity: string; available_slots: string; status: "active" | "draft" };
 const emptyDraft: Draft = { name: "", description: "", price: "", category_id: "", image_url: "", stock_quantity: "", slots_available: "0", status: "draft" };
@@ -39,6 +40,11 @@ export default function ProductDashboard() {
   const [selectedProductId, setSelectedProductId] = useState<string | null>(null);
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [serviceDraft, setServiceDraft] = useState<ServiceDraft>(emptyService);
+  const [activeTab, setActiveTab] = useState<"products" | "orders">("products");
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoading, setOrdersLoading] = useState(false);
+  const [orderFilter, setOrderFilter] = useState("all");
+  const [orderBusy, setOrderBusy] = useState<string | null>(null);
 
   const loadData = useCallback(async () => {
     const data = await adminRequest("load");
@@ -115,15 +121,53 @@ export default function ProductDashboard() {
     finally { setBusy(false); }
   }
 
+  async function loadOrders() {
+    setOrdersLoading(true); setError("");
+    try { const data = await adminRequest("orders_load"); setOrders((data ?? []) as Order[]); }
+    catch (e) { setError(e instanceof Error ? e.message : "Could not load orders."); }
+    finally { setOrdersLoading(false); }
+  }
+  async function decideOrder(order: Order, decision: "verified" | "rejected") {
+    const label = decision === "verified" ? "verify this payment and deduct inventory" : "reject this payment";
+    if (!window.confirm("Are you sure you want to " + label + " for order " + order.order_number + "?")) return;
+    setOrderBusy(order.id); setError(""); setNotice("");
+    try {
+      await adminRequest("order_update", { id: order.id, decision });
+      setNotice(decision === "verified" ? "Payment verified. Inventory was updated automatically." : "Payment rejected. Any previously consumed inventory was restored.");
+      await loadOrders();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not update order."); }
+    finally { setOrderBusy(null); }
+  }
+  async function showOrders() { setActiveTab("orders"); await loadOrders(); }
+
   if (checking) return <main className="pd-page"><div className="pd-loading">Verifying Telegram admin access…</div></main>;
   if (error && products.length === 0) return <main className="pd-page pd-auth-wrap"><section className="pd-auth"><a className="pd-brand" href="/admin"><span className="pd-mark">P</span> PlugMarket <span>/ Admin</span></a><span className="pd-kicker">TELEGRAM ADMIN VERIFICATION</span><h1>Product catalogue</h1><p>{error}</p><a className="pd-back" href="/admin">← Back to admin dashboard</a></section></main>;
 
   return <main className="pd-page">
     <header className="pd-topbar"><a className="pd-brand" href="/admin"><span className="pd-mark">P</span> PlugMarket <span>/ Admin</span></a><div className="pd-user"><span>Verified Telegram admin</span><button onClick={() => { window.location.href = "/admin"; }}>Admin home</button></div></header>
     <div className="pd-layout">
-      <aside className="pd-sidebar"><span className="pd-kicker">WORKSPACE</span><a className="pd-side-active" href="/dashboard/products">▦　Product catalogue</a><a href="/">↗　View marketplace</a><div className="pd-side-note"><b>Catalogue control</b><p>Manage products, services, stock and slots.</p></div></aside>
+      <aside className="pd-sidebar"><span className="pd-kicker">WORKSPACE</span><button className={activeTab === "products" ? "pd-side-active" : ""} onClick={() => setActiveTab("products")}>▦　Product catalogue</button><button className={activeTab === "orders" ? "pd-side-active" : ""} onClick={() => void showOrders()}>▣　Orders & receipts</button><a href="/">↗　View marketplace</a><div className="pd-side-note"><b>Catalogue control</b><p>Manage products, services, stock and slots.</p></div></aside>
       <section className="pd-content">
         <div className="pd-heading"><div><span className="pd-kicker">OVERVIEW / PRODUCTS</span><h1>Product catalogue</h1><p>Manage your listings, prices and stock from one place.</p></div><button className="pd-primary pd-add" onClick={startNew}>＋ Add product</button></div>
+        {activeTab === "orders" ? <section className="pd-table-card" style={{marginTop:24}}>
+          <div className="pd-table-head"><div><span className="pd-kicker">CUSTOMER PAYMENTS</span><h2>Orders & receipts</h2><p>Review submitted receipts before approving payment.</p></div><button className="pd-quiet" onClick={() => void loadOrders()} disabled={ordersLoading}>{ordersLoading ? "Loading…" : "↻ Refresh"}</button></div>
+          <div className="pd-toolbar"><select aria-label="Filter orders" value={orderFilter} onChange={e => setOrderFilter(e.target.value)}><option value="all">All orders</option><option value="pending">Awaiting payment</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select><span style={{color:"#aeb7c4",fontSize:13}}>{orders.length} recent orders</span></div>
+          {ordersLoading ? <div className="pd-empty">Loading customer orders…</div> : orders.filter(o => orderFilter === "all" || o.payment_status === orderFilter).length === 0 ? <div className="pd-empty"><h3>No orders found</h3><p>New customer orders with payment receipts will appear here.</p></div> :
+          <div className="pd-product-list">{orders.filter(o => orderFilter === "all" || o.payment_status === orderFilter).map(o => <article key={o.id} className="pd-product-row" style={{alignItems:"flex-start",flexWrap:"wrap",gap:14}}>
+            <div className="pd-product-info" style={{minWidth:220,flex:"1 1 240px"}}>
+              <strong>Order #{o.order_number}</strong><span>{o.customer_name} · {o.customer_phone}</span><small>{new Date(o.created_at).toLocaleString()} · {o.payment_method === "usdt_bep20" ? "USDT BEP20" : "Bank transfer"}</small>
+              {o.customer_email && <small>{o.customer_email}</small>}
+              {o.payment_reference && <small>Reference: {o.payment_reference}</small>}
+              <div style={{marginTop:8}}>{(o.items ?? []).map(i => <small key={i.id} style={{display:"block"}}>{i.product_name} × {i.quantity} — {money(Number(i.line_total ?? i.unit_price))}</small>)}</div>
+              <strong style={{display:"block",marginTop:8,color:"#c8ff91"}}>{money(Number(o.total_amount))}</strong>
+              {o.receipt_url ? <a href={o.receipt_url} target="_blank" rel="noreferrer" className="pd-quiet" style={{display:"inline-flex",marginTop:10,textDecoration:"none"}}>View payment receipt ↗</a> : <small>Receipt link unavailable</small>}
+            </div>
+            <div style={{display:"grid",gap:8,justifyItems:"end"}}>
+              <span className={"pd-status " + (o.payment_status === "verified" ? "pd-active" : o.payment_status === "rejected" ? "pd-archived" : "pd-draft")}>{o.payment_status || "pending"}</span>
+              {o.payment_status !== "verified" && o.payment_status !== "rejected" && <><button className="pd-primary" disabled={orderBusy === o.id} onClick={() => void decideOrder(o,"verified")}>{orderBusy === o.id ? "Updating…" : "Verify payment"}</button><button className="pd-delete" disabled={orderBusy === o.id} onClick={() => void decideOrder(o,"rejected")}>Reject payment</button></>}
+            </div>
+          </article>)}</div>}
+        </section> : <>
         <div className="pd-stats"><article><span>Total products</span><strong>{stats.total}</strong><small>Across your catalogue</small></article><article><span>Published</span><strong>{stats.active}</strong><small>Visible to customers</small></article><article><span>Drafts</span><strong>{stats.drafts}</strong><small>Not on the storefront</small></article><article><span>Low stock</span><strong>{stats.low}</strong><small>5 units or fewer</small></article></div>
         {notice && <div className="pd-alert pd-success">{notice}</div>}{error && <div className="pd-alert pd-error">{error}</div>}
         <div className="pd-toolbar"><input aria-label="Search products" placeholder="Search product name or description…" value={query} onChange={e => setQuery(e.target.value)} /><select aria-label="Filter by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Published</option><option value="draft">Drafts</option><option value="archived">Archived</option></select><select aria-label="Filter by category" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}><option value="all">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select></div>
@@ -143,7 +187,7 @@ export default function ProductDashboard() {
               <div className="pd-product-list">{subProducts.filter(s => s.product_id === p.id).map(s => <article className="pd-product-row" key={s.id}><div className="pd-product-info"><strong>{s.name}</strong><span>{money(s.price)}</span><small>Stock: {s.stock_quantity ?? "Unlimited"} · Slots: {s.available_slots ?? "Unlimited"} · {s.status}</small></div><div className="pd-actions"><button onClick={() => editService(s)}>Edit</button><button className="pd-delete" onClick={() => void deleteService(s)}>Delete</button></div></article>)}</div>
             </section>}
           </div>)}</div>}
-        </section><p className="pd-footer-note">Product changes are saved directly to your PlugMarket catalogue.</p>
+        </section></>}<p className="pd-footer-note">{activeTab === "orders" ? "Payment decisions are synced with the order inventory system." : "Product changes are saved directly to your PlugMarket catalogue."}</p>
       </section>
     </div>
   </main>;
