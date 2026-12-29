@@ -342,6 +342,7 @@ export default function App() {
         </div>
       </section>
 
+      <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
       <section className="trust-strip">
         <div><span>✓</span> Curated services</div>
         <div><span>⌁</span> Clear pricing</div>
@@ -350,7 +351,7 @@ export default function App() {
 
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
-          <div><span className="eyebrow">THE MARKETPLACE</span><h2>Find what you need</h2></div>
+          <div><span className="eyebrow">THE MARKETPLACE</span><h2>Categories. <span className="muted-heading">Get straight to it.</span></h2></div>
           <span className="result-count">{loading ? "Loading…" : `${visibleProducts.length} items`}</span>
         </div>
 
@@ -378,6 +379,7 @@ export default function App() {
                 {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
+              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " services"}</span>
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
@@ -502,19 +504,19 @@ export default function App() {
       </section>
 
       <nav className="bottom-nav" aria-label="Main navigation">
-        {["Home", "Search", "Orders", "Profile"].map((tab) => (
+        {["Home", "Catalog", "Search", "Favorites", "Profile"].map((tab) => (
           <button
             key={tab}
             className={activeTab === tab ? "nav-item selected" : "nav-item"}
             onClick={() => {
               setActiveTab(tab);
-              if (tab === "Search") document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
-              if (tab === "Orders" || tab === "Profile") {
+              if (tab === "Catalog" || tab === "Search") document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+              if (tab === "Favorites" || tab === "Profile") {
                 window.alert(`${tab} will be available after customer accounts are connected.`);
               }
             }}
           >
-            <span>{tab === "Home" ? "⌂" : tab === "Search" ? "⌕" : tab === "Orders" ? "▤" : "◉"}</span>
+            <span>{tab === "Home" ? "⌂" : tab === "Catalog" ? "▦" : tab === "Search" ? "⌕" : tab === "Favorites" ? "♡" : "♙"}</span>
             {tab}
           </button>
         ))}
