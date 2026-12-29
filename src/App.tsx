@@ -8,7 +8,7 @@ type Product = {
   image_url: string | null;
   price: number;
   category: { name: string }[] | null;
-  status: "active";
+  status: "active" | "draft" | "archived";
 };
 
 type Category = { id: string; name: string; slug: string };
@@ -29,6 +29,15 @@ export default function App() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [sessionUser, setSessionUser] = useState<{ id: string; email?: string } | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminProducts, setAdminProducts] = useState<Product[]>([]);
+  const [authEmail, setAuthEmail] = useState("");
+  const [authPassword, setAuthPassword] = useState("");
+  const [adminMessage, setAdminMessage] = useState("");
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [newProduct, setNewProduct] = useState({ name: "", description: "", price: "", category_id: "", image_url: "", stock_quantity: "" });
 
   useEffect(() => {
     const webApp = (window as Window & {
@@ -80,6 +89,94 @@ export default function App() {
     };
   }, []);
 
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (!alive || !data.session?.user) return;
+      setSessionUser({ id: data.session.user.id, email: data.session.user.email });
+      const { data: allowed } = await supabase.rpc("is_plugmarket_admin");
+      if (alive) setIsAdmin(Boolean(allowed));
+    });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSessionUser(session?.user ? { id: session.user.id, email: session.user.email } : null);
+      if (!session?.user) setIsAdmin(false);
+      else {
+        setTimeout(async () => {
+          const { data: allowed } = await supabase.rpc("is_plugmarket_admin");
+          if (alive) setIsAdmin(Boolean(allowed));
+        }, 0);
+      }
+    });
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
+
+  async function loadAdminProducts() {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id,name,description,image_url,price,category:categories(name),status")
+      .order("created_at", { ascending: false });
+    if (error) setAdminMessage(error.message);
+    else setAdminProducts((data ?? []) as Product[]);
+  }
+
+  async function handleAdminLogin(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAdminBusy(true);
+    setAdminMessage("");
+    const { error } = await supabase.auth.signInWithPassword({ email: authEmail, password: authPassword });
+    if (error) setAdminMessage(error.message);
+    else {
+      const { data: allowed, error: roleError } = await supabase.rpc("is_plugmarket_admin");
+      if (roleError || !allowed) {
+        await supabase.auth.signOut();
+        setAdminMessage("This account does not have PlugMarket admin access.");
+      } else {
+        setIsAdmin(true);
+        setAuthPassword("");
+        setAdminMessage("Welcome to your admin dashboard.");
+        await loadAdminProducts();
+      }
+    }
+    setAdminBusy(false);
+  }
+
+  async function handleAddProduct(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAdminBusy(true);
+    setAdminMessage("");
+    const slug = newProduct.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    const { data, error } = await supabase.from("products").insert({
+      name: newProduct.name.trim(),
+      slug,
+      description: newProduct.description.trim() || null,
+      price: Number(newProduct.price),
+      category_id: newProduct.category_id || null,
+      image_url: newProduct.image_url.trim() || null,
+      stock_quantity: newProduct.stock_quantity === "" ? null : Number(newProduct.stock_quantity),
+      status: "active"
+    }).select("id,name,description,image_url,price,category:categories(name),status").single();
+    if (error) setAdminMessage(error.message);
+    else {
+      setAdminMessage("Product published successfully.");
+      setNewProduct({ name: "", description: "", price: "", category_id: "", image_url: "", stock_quantity: "" });
+      await loadAdminProducts();
+      setProducts((current) => [data as Product, ...current]);
+    }
+    setAdminBusy(false);
+  }
+
+  async function changeProductStatus(product: Product, status: "active" | "draft" | "archived") {
+    const { error } = await supabase.from("products").update({ status }).eq("id", product.id);
+    if (error) setAdminMessage(error.message);
+    else {
+      setAdminMessage("Product status updated.");
+      await loadAdminProducts();
+      setProducts((current) => status === "active"
+        ? current.some((item) => item.id === product.id) ? current : [{ ...product, status }, ...current]
+        : current.filter((item) => item.id !== product.id));
+    }
+  }
+
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
   const visibleProducts = useMemo(() => {
@@ -103,7 +200,11 @@ export default function App() {
           <span className="brand-mark">P</span>
           <span>plug<span className="brand-light">market</span></span>
         </a>
-        <button className="avatar-button" aria-label="Profile">U</button>
+        <button className="avatar-button" aria-label="Admin dashboard" onClick={async () => {
+          setAdminOpen(true);
+          setAdminMessage("");
+          if (isAdmin) await loadAdminProducts();
+        }}>A</button>
       </header>
 
       <section className="hero" id="home">
@@ -219,6 +320,44 @@ export default function App() {
             <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Contact the PlugMarket team for more information about this product."}</p>
             <div style={{ marginTop: 22, padding: 14, borderRadius: 12, background: "#1e293b", color: "#cbd5e1", fontSize: 13, lineHeight: 1.6 }}>Secure checkout is being prepared. Payment is not yet enabled.</div>
             <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 18, padding: "13px 16px", border: 0, borderRadius: 12, background: "#a5c8ff", color: "#102039", fontWeight: 700, cursor: "pointer" }}>Continue browsing</button>
+          </section>
+        </div>
+      )}
+
+      {adminOpen && (
+        <div className="admin-overlay" onClick={() => setAdminOpen(false)}>
+          <section className="admin-panel" role="dialog" aria-modal="true" aria-label="PlugMarket admin" onClick={(event) => event.stopPropagation()}>
+            <div className="admin-panel-head">
+              <div><span className="eyebrow">PLUGMARKET CONTROL</span><h2>Admin dashboard</h2></div>
+              <button className="admin-close" onClick={() => setAdminOpen(false)} aria-label="Close">×</button>
+            </div>
+            {!isAdmin ? (
+              <form className="admin-form" onSubmit={handleAdminLogin}>
+                <p>Sign in with the Supabase user account you added as the administrator.</p>
+                <label>Email<input type="email" value={authEmail} onChange={(e) => setAuthEmail(e.target.value)} required autoComplete="username" /></label>
+                <label>Password<input type="password" value={authPassword} onChange={(e) => setAuthPassword(e.target.value)} required autoComplete="current-password" /></label>
+                <button className="admin-primary" disabled={adminBusy}>{adminBusy ? "Signing in…" : "Sign in to admin"}</button>
+              </form>
+            ) : (
+              <>
+                <div className="admin-account"><span>Signed in as {sessionUser?.email}</span><button onClick={async () => { await supabase.auth.signOut(); setAdminOpen(false); }}>Sign out</button></div>
+                <form className="admin-form" onSubmit={handleAddProduct}>
+                  <h3>Add a product</h3>
+                  <label>Product name<input value={newProduct.name} onChange={(e) => setNewProduct({ ...newProduct, name: e.target.value })} required /></label>
+                  <label>Price (₦)<input type="number" min="0" step="1" value={newProduct.price} onChange={(e) => setNewProduct({ ...newProduct, price: e.target.value })} required /></label>
+                  <label>Category<select value={newProduct.category_id} onChange={(e) => setNewProduct({ ...newProduct, category_id: e.target.value })}><option value="">Choose a category</option>{categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+                  <label>Description<textarea rows={3} value={newProduct.description} onChange={(e) => setNewProduct({ ...newProduct, description: e.target.value })} /></label>
+                  <label>Image URL (optional)<input type="url" value={newProduct.image_url} onChange={(e) => setNewProduct({ ...newProduct, image_url: e.target.value })} placeholder="https://…" /></label>
+                  <label>Stock quantity (optional)<input type="number" min="0" step="1" value={newProduct.stock_quantity} onChange={(e) => setNewProduct({ ...newProduct, stock_quantity: e.target.value })} /></label>
+                  <button className="admin-primary" disabled={adminBusy}>{adminBusy ? "Publishing…" : "Publish product"}</button>
+                </form>
+                <div className="admin-products"><h3>Manage products ({adminProducts.length})</h3>
+                  {adminProducts.map((product) => <div className="admin-product-row" key={product.id}><div><strong>{product.name}</strong><small>{money(Number(product.price))} · {product.status}</small></div><select aria-label={"Change status for " + product.name} value={product.status} onChange={(e) => changeProductStatus(product, e.target.value as "active" | "draft" | "archived")}><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select></div>)}
+                  {adminProducts.length === 0 && <p className="admin-muted">No products yet.</p>}
+                </div>
+              </>
+            )}
+            {adminMessage && <p className="admin-message" role="status">{adminMessage}</p>}
           </section>
         </div>
       )}
