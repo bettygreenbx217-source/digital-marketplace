@@ -1,12 +1,19 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import CategoryIcon from "../components/CategoryIcon";
 
-declare global { interface TelegramWebApp { initData?: string; openTelegramLink?: (url: string) => void } interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
+declare global { interface TelegramWebApp { initData?: string; ready?: () => void; expand?: () => void; openTelegramLink?: (url: string) => void } interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
 const ADMIN_API = "https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api";
 async function adminRequest(action: string, extra: Record<string, unknown> = {}) {
   if (sessionStorage.getItem("pm_admin_unlocked") !== "1") throw new Error("Unlock the admin dashboard first.");
-  const initData = window.Telegram?.WebApp?.initData ?? "";
-  if (!initData) throw new Error("Open this dashboard from the ShopNigeria_bot Telegram button.");
+  const webApp = window.Telegram?.WebApp;
+  webApp?.ready?.();
+  webApp?.expand?.();
+  let initData = webApp?.initData ?? "";
+  for (let attempt = 0; !initData && attempt < 20; attempt++) {
+    await new Promise(resolve => setTimeout(resolve, 100));
+    initData = window.Telegram?.WebApp?.initData ?? "";
+  }
+  if (!initData) throw new Error("Telegram did not provide launch verification. Close this Mini App, return to @ShopNigeria_bot, and tap Open Admin Dashboard again.");
   const response = await fetch(ADMIN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action, ...extra }) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? "Admin request failed.");
