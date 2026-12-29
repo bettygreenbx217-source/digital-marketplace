@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
+import AdminMiniApp from "./pages/AdminMiniApp";
 import CategoryIcon from "./components/CategoryIcon";
 
 type Product = {
@@ -24,7 +25,9 @@ const money = (amount: number) =>
   }).format(amount);
 
 export default function App() {
-  if ((window.location.pathname.endsWith("/") ? window.location.pathname.slice(0, -1) : window.location.pathname) === "/dashboard/products") return <ProductDashboard />;
+  const currentPath = window.location.pathname.replace(/\\/+$/, "") || "/";
+  if (currentPath === "/admin") return <AdminMiniApp />;
+  if (currentPath === "/dashboard/products") return <ProductDashboard />;
   const [products, setProducts] = useState<Product[]>([]);
   const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
