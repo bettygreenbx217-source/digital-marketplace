@@ -1,22 +1,17 @@
-import {
-  siFacebook, siGmail, siInstagram, siLinkedin, siMicrosoftoutlook,
-  siPinterest, siSnapchat, siTiktok, siYoutube, siX,
-} from "simple-icons/icons";
-
 type Props = { category?: string | null; productName?: string | null; size?: number };
-type Brand = { match: RegExp; icon: { path: string; hex: string }; label: string };
+type Brand = { match: RegExp; slug: string; hex: string; label: string };
 
 const brands: Brand[] = [
-  { match: /facebook/, icon: siFacebook, label: "Facebook" },
-  { match: /instagram/, icon: siInstagram, label: "Instagram" },
-  { match: /gmail|email services|bulk email/, icon: siGmail, label: "Gmail" },
-  { match: /outlook/, icon: siMicrosoftoutlook, label: "Outlook" },
-  { match: /linkedin/, icon: siLinkedin, label: "LinkedIn" },
-  { match: /pinterest/, icon: siPinterest, label: "Pinterest" },
-  { match: /snapchat/, icon: siSnapchat, label: "Snapchat" },
-  { match: /tiktok/, icon: siTiktok, label: "TikTok" },
-  { match: /youtube/, icon: siYoutube, label: "YouTube" },
-  { match: /(^|\\s)x(\\s|$)|x services/, icon: siX, label: "X" },
+  { match: /facebook/, slug: "facebook", hex: "1877F2", label: "Facebook" },
+  { match: /instagram/, slug: "instagram", hex: "E4405F", label: "Instagram" },
+  { match: /gmail|email services|bulk email/, slug: "gmail", hex: "EA4335", label: "Gmail" },
+  { match: /outlook/, slug: "microsoftoutlook", hex: "0078D4", label: "Outlook" },
+  { match: /linkedin/, slug: "linkedin", hex: "0A66C2", label: "LinkedIn" },
+  { match: /pinterest/, slug: "pinterest", hex: "BD081C", label: "Pinterest" },
+  { match: /snapchat/, slug: "snapchat", hex: "FFFC00", label: "Snapchat" },
+  { match: /tiktok/, slug: "tiktok", hex: "111111", label: "TikTok" },
+  { match: /youtube/, slug: "youtube", hex: "FF0033", label: "YouTube" },
+  { match: /(^|\\s)x(\\s|$)|x services/, slug: "x", hex: "111111", label: "X" },
 ];
 
 const generic: Array<{ match: RegExp; mark: string; color: string; label: string }> = [
@@ -43,14 +38,14 @@ export default function CategoryIcon({ category, productName, size = 44 }: Props
       style={{
         width: size, height: size, flex: `0 0 ${size}px`, borderRadius: Math.max(7, size * .23),
         display: "inline-grid", placeItems: "center", overflow: "hidden",
-        background: brand ? `#${brand.icon.hex}` : fallback?.color ?? "#64748b",
+        background: brand ? `#${brand.hex}` : fallback?.color ?? "#64748b",
         color: "#fff", fontFamily: "Arial, Helvetica, sans-serif",
         fontSize: fallback?.mark && fallback.mark.length > 2 ? size * .19 : size * .55,
         fontWeight: 800, lineHeight: 1, boxShadow: "inset 0 0 0 1px #ffffff22",
       }}
     >
       {brand
-        ? <svg viewBox="0 0 24 24" width={size * .62} height={size * .62} role="img" aria-hidden="true"><path fill="currentColor" d={brand.icon.path} /></svg>
+        ? <img src={`https://cdn.simpleicons.org/${brand.slug}/${brand.hex}`} alt={brand.label} width={size * .62} height={size * .62} style={{ objectFit: "contain" }} loading="lazy" />
         : fallback?.mark ?? "◇"}
     </span>
   );
