@@ -236,3 +236,37 @@ body{background:#f3f2f7;color:#17191f}
  .nav-item span{font-size:26px}
 }
 @media(max-width:380px){.category-card{min-height:185px;padding:17px 14px}.category-card-name{font-size:16px}.category-card-count{font-size:14px}}
+
+
+/* Dark marketplace theme */
+:root{color-scheme:dark;background:#101216;color:#f4f5f7}
+html,body,#root{background:#101216;color:#f4f5f7}
+body{background:#101216;color:#f4f5f7}
+.app-shell{color:#f4f5f7}
+.topbar{background:linear-gradient(105deg,#102e2b 0%,#173b36 58%,#302521 100%);border-bottom:1px solid #263b37}
+.brand{color:#f5f7f6}.brand-light{color:#4ed5b5}.brand-mark{background:#071b19;color:#56e0c0}
+.language-pill{background:#20252a;color:#f2f4f5;border:1px solid #30373d}
+.featured-card{background:#1a1e24;color:#f3f5f6;border:1px solid #292f36;box-shadow:0 8px 25px #0004}
+.featured-icon{background:#242a31;border-color:#343b44}
+.featured-copy strong{color:#f4f5f7}.featured-copy small{color:#a0a8b0}
+.featured-view{background:#26332f;color:#62d9bd}
+.catalog-section{color:#f3f5f6}
+.section-heading h2{color:#f5f6f8}.muted-heading{color:#9299a2}
+.category-card{background:#1a1e24;color:#f4f5f7;border:1px solid #292f36;box-shadow:0 8px 25px #0003}
+.category-card.active{background:#1d2828;border-color:#287d6c}
+.category-card-name{color:#f4f5f7}.category-card-count{color:#9ba3ab}
+.category-card-icon{background:#252b32}
+.search-box{background:#1a1e24;border:1px solid #2b323a;color:#b2bac2}
+.search-box input{color:#f4f5f7}.search-box input::placeholder{color:#818b95}
+.product-card{background:#1a1e24;border:1px solid #292f36;color:#f4f5f7}
+.product-card h3,.product-card-bottom strong{color:#f4f5f7}
+.product-card p{color:#a0a8b0}.product-tag{background:#19372f;color:#6ee0bf}
+.product-category{color:#62d9bd}.arrow-button{background:#253b34;color:#72e4c5}
+.empty-state{color:#a0a8b0}.empty-state h3{color:#f4f5f7}
+.seller-banner{background:linear-gradient(110deg,#173a32,#202b2a);color:#f3f6f4;border:1px solid #29453c}
+.seller-banner p{color:#a9beb5}.seller-arrow{color:#69dfbf}
+.bottom-nav{background:#191d23f2;border:1px solid #30363e;box-shadow:0 8px 35px #0008}
+.nav-item{color:#aeb5bd}.nav-item.selected{color:#5dd9ba}
+.nav-item.selected span{background:#203a34;color:#6ce4c4}
+.trust-strip{color:#a6afb7}
+@media(prefers-color-scheme:light){html,body,#root{background:#101216}}
