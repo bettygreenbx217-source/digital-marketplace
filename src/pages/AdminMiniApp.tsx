@@ -1,7 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 
-type TelegramWebApp = { openTelegramLink?: (url: string) => void };
-declare global { interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
+declare global { interface TelegramWebApp { initData?: string; openTelegramLink?: (url: string) => void } interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
 
 const cards = [
   { icon: "📦", title: "Products", detail: "Create and manage listings", href: "/dashboard/products", tone: "lime" },
