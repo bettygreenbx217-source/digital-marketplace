@@ -96,8 +96,24 @@ export default function App() {
     }
 
     loadMarketplace();
+
+    // Keep the customer storefront synchronized with admin catalog changes.
+    const channel = supabase
+      .channel("plugmarket-catalog-live")
+      .on("postgres_changes", { event: "*", schema: "public", table: "products" }, () => {
+        void loadMarketplace();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "categories" }, () => {
+        void loadMarketplace();
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "sub_products" }, () => {
+        void loadMarketplace();
+      })
+      .subscribe();
+
     return () => {
       cancelled = true;
+      void supabase.removeChannel(channel);
     };
   }, []);
 
