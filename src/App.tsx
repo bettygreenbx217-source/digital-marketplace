@@ -319,52 +319,15 @@ export default function App() {
           <span className="brand-mark">P</span>
           <span>plug<span className="brand-light">market</span></span>
         </a>
-        <button className="avatar-button" aria-label="Admin dashboard" onClick={async () => {
-          setAdminOpen(true);
-          setAdminMessage("");
-          if (isAdmin) await loadAdminProducts();
-        }}>A</button>
+        <button className="language-pill" type="button" aria-label="Language: English"><span aria-hidden="true">◎</span> EN</button>
       </header>
 
-      <section className="hero" id="home">
-        <div className="hero-copy">
-          <span className="eyebrow"><i className="status-dot" /> YOUR DIGITAL BUSINESS HUB</span>
-          <h1>Everything your<br />business needs<span>.</span></h1>
-          <p>Discover useful digital services and business resources in one place.</p>
-          <a className="hero-link" href="#catalog">Explore marketplace <b>↗</b></a>
-        </div>
-        <div className="hero-art" aria-hidden="true">
-          <div className="orbit orbit-one" />
-          <div className="orbit orbit-two" />
-          <div className="hero-cube">P<span>+</span></div>
-          <div className="float-chip chip-one">✉ Digital tools</div>
-          <div className="float-chip chip-two">↗ Business</div>
-        </div>
-      </section>
-
       <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
-      <section className="trust-strip">
-        <div><span>✓</span> Curated services</div>
-        <div><span>⌁</span> Clear pricing</div>
-        <div><span>◈</span> Support available</div>
-      </section>
-
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
           <div><span className="eyebrow">THE MARKETPLACE</span><h2>Categories. <span className="muted-heading">Get straight to it.</span></h2></div>
           <span className="result-count">{loading ? "Loading…" : `${visibleProducts.length} items`}</span>
         </div>
-
-        <label className="search-box">
-          <span>⌕</span>
-          <input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search services and products"
-            aria-label="Search products"
-          />
-          {search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}
-        </label>
 
         <div className="category-grid">
           {categoryNames.map((category) => (
@@ -379,11 +342,22 @@ export default function App() {
                 {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
-              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category?.[0]?.name === category).length + " services"}</span>
+              <span className="category-card-count">{category === "All" ? subProducts.length + " services" : subProducts.filter((s) => products.find((p) => p.id === s.product_id)?.category?.[0]?.name === category).length + " services"}</span>
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
         </div>
+
+        <label className="search-box">
+          <span>⌕</span>
+          <input
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder="Search services and products"
+            aria-label="Search products"
+          />
+          {search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}
+        </label>
 
         {loadError && (
           <div className="empty-state">
