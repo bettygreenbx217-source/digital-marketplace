@@ -21,7 +21,7 @@ async function adminRequest(action: string, extra: Record<string, unknown> = {})
 }
 type Category = { id: string; name: string; slug: string; description?: string | null; image_url?: string | null; display_order?: number; is_featured?: boolean; is_active?: boolean };
 type Subcategory = { id: string; category_id: string; name: string; slug: string };
-type Product = { id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number; stock_quantity: number | null; slots_available?: number; status: "active" | "draft" | "archived"; category_id: string | null; category?: { name: string }[] | null; created_at: string };
+type Product = { id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number; stock_quantity: number | null; slots_available?: number; status: "active" | "draft" | "archived"; category_id: string | null; subcategory_id?: string | null; category?: { name: string }[] | null; created_at: string };
 type SubProduct = { id: string; product_id: string; name: string; slug: string; description: string | null; price: number; image_url: string | null; stock_quantity: number | null; available_slots: number | null; status: "active" | "draft" | "archived" };
 type Order = { id:string; order_number:string; status:string; payment_status:string; total_amount:number; currency:string; customer_name:string; customer_email:string|null; customer_phone:string|null; created_at:string; payment_method:string|null; payment_reference:string|null; receipt_url:string|null; items:{id:string;product_name:string;unit_price:number;quantity:number;line_total:number}[] };
 type Draft = { name: string; description: string; price: string; category_id: string; image_url: string; stock_quantity: string; slots_available: string; status: "active" | "draft" };
@@ -157,9 +157,9 @@ export default function ProductDashboard() {
     try { await adminRequest("delete_category",{id:c.id}); setNotice("Category deleted."); setSelectedCategoryId(null); await loadData(); }
     catch(e) { setError(e instanceof Error ? e.message : "Could not delete category."); } finally { setBusy(false); }
   }
-  async function moveProduct(p: Product, categoryId: string) {
+  async function moveProduct(p: Product, categoryId: string, subcategoryId: string | null = null) {
     setBusy(true); setError(""); setNotice("");
-    try { await adminRequest("move_product_category",{id:p.id,category_id:categoryId || null}); setNotice("Product moved."); await loadData(); }
+    try { await adminRequest("move_product_category",{id:p.id,category_id:categoryId || null,subcategory_id:subcategoryId}); setNotice("Product moved."); await loadData(); }
     catch(e) { setError(e instanceof Error ? e.message : "Could not move product."); } finally { setBusy(false); }
   }
   async function saveSubcategory(e: FormEvent<HTMLFormElement>) {
@@ -230,7 +230,7 @@ export default function ProductDashboard() {
               {children.map(sc=><article className="pd-product-row" key={sc.id}><div className="pd-product-info"><strong>{sc.name}</strong></div><button className="pd-delete" onClick={()=>void deleteSubcategory(sc)}>Delete</button></article>)}
             </div>
             <div className="pd-table-head" style={{marginTop:18}}><div><h2>Products in {c.name}</h2><p>Move products between categories.</p></div><button className="pd-quiet" onClick={startNew}>＋ Add product</button></div>
-            {assigned.length===0?<div className="pd-empty">No products assigned yet.</div>:<div className="pd-product-list">{assigned.map(p=><article className="pd-product-row" key={p.id}><div className="pd-thumb">{p.image_url?<img src={p.image_url} alt=""/>:<CategoryIcon category={c.name} productName={p.name}/>}</div><div className="pd-product-info"><strong>{p.name}</strong><span>{money(p.price)}</span><small>{p.status}</small></div><select aria-label={"Move "+p.name+" to category"} value={p.category_id??""} onChange={e=>void moveProduct(p,e.target.value)}><option value="">Unassigned</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></article>)}</div>}
+            {assigned.length===0?<div className="pd-empty">No products assigned yet.</div>:<div className="pd-product-list">{assigned.map(p=><article className="pd-product-row" key={p.id}><div className="pd-thumb">{p.image_url?<img src={p.image_url} alt=""/>:<CategoryIcon category={c.name} productName={p.name}/>}</div><div className="pd-product-info"><strong>{p.name}</strong><span>{money(p.price)}</span><small>{p.status}</small></div><select aria-label={"Move "+p.name+" to category"} value={p.category_id??""} onChange={e=>void moveProduct(p,e.target.value,null)}><option value="">Unassigned</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select><select aria-label={"Assign "+p.name+" to subcategory"} value={p.subcategory_id??""} onChange={e=>void moveProduct(p,c.id,e.target.value||null)}><option value="">No subcategory</option>{children.map(sc=><option key={sc.id} value={sc.id}>{sc.name}</option>)}</select></article>)}</div>}
           </section>;})() : <section className="pd-table-card" style={{marginTop:16}}><div className="pd-table-head"><div><h2>All categories</h2><p>{categories.length} categories · sorted by display order</p></div></div>
             {categories.filter(c=>c.name.toLowerCase().includes(categorySearch.trim().toLowerCase())).sort((a,b)=>(a.display_order??0)-(b.display_order??0)||a.name.localeCompare(b.name)).map(c=><article className="pd-product-row" key={c.id}>
               <div className="pd-thumb">{c.image_url?<img src={c.image_url} alt=""/>:<CategoryIcon category={c.name} size={38}/>}</div>
