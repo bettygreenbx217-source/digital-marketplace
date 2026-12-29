@@ -177,6 +177,10 @@ export default function App() {
     }
   }
 
+  const checkoutProductId = new URLSearchParams(window.location.search).get("product");
+  const isCheckoutRoute = window.location.pathname.replace(/\/+$/, "") === "/checkout";
+  const checkoutProduct = products.find((product) => product.id === checkoutProductId);
+
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
   const visibleProducts = useMemo(() => {
@@ -192,6 +196,43 @@ export default function App() {
       return matchesCategory && matchesSearch;
     });
   }, [products, activeCategory, search]);
+
+  if (isCheckoutRoute) {
+    return (
+      <main className="app-shell" style={{ minHeight: "100vh", paddingBottom: 40 }}>
+        <header className="topbar">
+          <a className="brand" href="/">
+            <span className="brand-mark">P</span>
+            <span>plug<span className="brand-light">market</span></span>
+          </a>
+          <span className="eyebrow">SECURE CHECKOUT</span>
+        </header>
+        <section style={{ maxWidth: 620, margin: "48px auto", padding: 24, border: "1px solid #ffffff20", borderRadius: 18, background: "#111620" }}>
+          <span className="eyebrow">PLUGMARKET ORDER</span>
+          <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>Checkout</h1>
+          {loading ? <p style={{ color: "#aeb7c4" }}>Loading your selected product…</p> :
+            loadError ? <p style={{ color: "#ffb4b4" }}>{loadError}</p> :
+            !checkoutProduct ? <div>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>We couldn't identify the product for this checkout. Return to the catalogue and select a product again.</p>
+              <a className="hero-link" href="/">Back to PlugMarket</a>
+            </div> : <div>
+              {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
+              <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{checkoutProduct.category?.[0]?.name ?? "Digital product"}</p>
+              <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutProduct.name}</h2>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutProduct.description || "Digital product from PlugMarket."}</p>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0", marginTop: 16, borderTop: "1px solid #ffffff18", borderBottom: "1px solid #ffffff18" }}>
+                <span style={{ color: "#aeb7c4" }}>Total</span>
+                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutProduct.price))}</strong>
+              </div>
+              <div style={{ marginTop: 20, padding: 15, borderRadius: 10, background: "#b7f36b14", color: "#d5e8c2", fontSize: 13, lineHeight: 1.7 }}>
+                Your selected product is now opening in PlugMarket checkout. Online payment has not been connected yet, so no payment will be collected on this page.
+              </div>
+              <a className="hero-link" href="/" style={{ marginTop: 20 }}>Back to marketplace</a>
+            </div>}
+        </section>
+      </main>
+    );
+  }
 
   return (
     <main className="app-shell">
