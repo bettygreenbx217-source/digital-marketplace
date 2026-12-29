@@ -4,7 +4,7 @@ declare global { interface TelegramWebApp { initData?: string; openTelegramLink?
 
 const cards = [
   { icon: "📦", title: "Products", detail: "Create and manage listings", href: "/dashboard/products", tone: "lime" },
-  { icon: "📂", title: "Categories", detail: "Browse category tools", href: "https://t.me/ShopNigeria_bot?start=categories", tone: "blue" },
+  { icon: "📂", title: "Categories", detail: "Create and manage store categories", href: "/dashboard/products?tab=categories", tone: "blue" },
   { icon: "➕", title: "Add product", detail: "Add a new product or service", href: "/dashboard/products", tone: "violet" },
   { icon: "🧾", title: "Orders", detail: "Review recent customer orders", href: "https://t.me/ShopNigeria_bot?start=orders", tone: "amber" },
   { icon: "📊", title: "Stock", detail: "Manage product quantities", href: "/dashboard/products", tone: "cyan" },
