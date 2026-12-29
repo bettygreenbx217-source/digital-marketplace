@@ -373,7 +373,8 @@ export default function App() {
               className={activeCategory === category ? "category-pill active" : "category-pill"}
               onClick={() => setActiveCategory(category)}
             >
-              {category}
+              {category !== "All" && <CategoryIcon category={category} size={22} />}
+              <span>{category === "All" ? "All categories" : category}</span>
             </button>
           ))}
         </div>
