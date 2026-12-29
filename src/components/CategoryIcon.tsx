@@ -2,8 +2,6 @@ import {
   siFacebook,
   siInstagram,
   siGmail,
-  siMicrosoftoutlook,
-  siLinkedin,
   siPinterest,
   siSnapchat,
   siTiktok,
@@ -14,7 +12,7 @@ import {
 type Props = { category?: string | null; productName?: string | null; size?: number };
 type Brand = {
   match: RegExp;
-  icon: { path: string };
+  icon?: { path: string };
   hex: string;
   label: string;
   foreground?: string;
@@ -24,8 +22,8 @@ const brands: Brand[] = [
   { match: /facebook/, icon: siFacebook, hex: "1877F2", label: "Facebook" },
   { match: /instagram/, icon: siInstagram, hex: "E4405F", label: "Instagram" },
   { match: /gmail|email services|bulk email/, icon: siGmail, hex: "EA4335", label: "Gmail" },
-  { match: /outlook/, icon: siMicrosoftoutlook, hex: "0078D4", label: "Outlook" },
-  { match: /linkedin/, icon: siLinkedin, hex: "0A66C2", label: "LinkedIn" },
+  { match: /outlook/, hex: "0078D4", label: "Outlook" },
+  { match: /linkedin/, hex: "0A66C2", label: "LinkedIn" },
   { match: /pinterest/, icon: siPinterest, hex: "BD081C", label: "Pinterest" },
   { match: /snapchat/, icon: siSnapchat, hex: "FFFC00", label: "Snapchat", foreground: "#111827" },
   { match: /tiktok/, icon: siTiktok, hex: "111111", label: "TikTok" },
@@ -72,7 +70,16 @@ export default function CategoryIcon({ category, productName, size = 44 }: Props
         boxShadow: "inset 0 0 0 1px #ffffff22",
       }}
     >
-      {brand ? (
+      {brand?.label === "LinkedIn" ? (
+        <span style={{ fontSize: size * 0.48, fontWeight: 900, letterSpacing: "-0.06em" }}>in</span>
+      ) : brand?.label === "Outlook" ? (
+        <svg viewBox="0 0 24 24" width={size * 0.68} height={size * 0.68} role="img" aria-label="Outlook" style={{ display: "block" }}>
+          <path fill="#fff" d="M3 6.5 12 2l9 4.5v11L12 22l-9-4.5z" opacity=".95" />
+          <path fill="#0078D4" d="M12 2v20l9-4.5v-11z" />
+          <path fill="#fff" d="M5 8h10v8H5z" />
+          <path fill="#0078D4" d="m5 8 5 4 5-4" fillOpacity="0" stroke="#0078D4" strokeWidth="1.2" />
+        </svg>
+      ) : brand?.icon ? (
         <svg
           viewBox="0 0 24 24"
           width={size * 0.62}
