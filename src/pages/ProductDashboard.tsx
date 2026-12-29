@@ -54,7 +54,6 @@ export default function ProductDashboard() {
   const [editingServiceId, setEditingServiceId] = useState<string | null>(null);
   const [serviceDraft, setServiceDraft] = useState<ServiceDraft>(emptyService);
   const [activeTab, setActiveTab] = useState<"products" | "categories" | "orders">(() => new URLSearchParams(window.location.search).get("tab") === "categories" ? "categories" : "orders");
-  const [categoryName, setCategoryName] = useState("");
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
