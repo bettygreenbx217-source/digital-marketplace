@@ -75,6 +75,7 @@
 .pd-layout{display:grid;grid-template-columns:220px minmax(0,1fr);max-width:1440px;margin:auto;min-height:calc(100vh - 70px)}
 .pd-sidebar{display:flex;flex-direction:column;gap:10px;padding:30px 17px;border-right:1px solid #ffffff12;background:#0b111a}
 .pd-kicker{color:#93a0b2;font-size:9px;font-weight:700;letter-spacing:1.7px}
+.pd-sidebar>button{padding:12px 13px;border:1px solid transparent;border-radius:8px;background:transparent;color:#9eabba;text-align:left;font:11px "DM Sans";cursor:pointer}.pd-sidebar>button:hover{background:#ffffff09}.pd-sidebar .pd-side-active{background:#b7f36b17;color:#c8ff96!important;border:1px solid #b7f36b30}
 .pd-sidebar>a:not(.pd-brand){padding:12px 13px;border-radius:8px;color:#9eabba;text-decoration:none;font-size:11px}
 .pd-sidebar .pd-side-active{background:#b7f36b17;color:#c8ff96!important;border:1px solid #b7f36b30}
 .pd-side-note{margin-top:auto;padding:14px;border:1px solid #ffffff12;border-radius:10px;background:#ffffff05}.pd-side-note b{font-size:11px}.pd-side-note p{margin:7px 0 0;color:#8e9aab;font-size:10px;line-height:1.6}
