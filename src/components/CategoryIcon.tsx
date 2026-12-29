@@ -1,54 +1,44 @@
-import {
-  siFacebook, siInstagram, siGmail, siMicrosoftoutlook, siLinkedin,
-  siPinterest, siSnapchat, siTiktok, siYoutube, siX,
-} from "simple-icons/icons";
-
 type Props = { category?: string | null; productName?: string | null; size?: number };
 
-const brandRules = [
-  { match: /facebook/, icon: siFacebook, label: "Facebook" },
-  { match: /instagram/, icon: siInstagram, label: "Instagram" },
-  { match: /gmail|email services|bulk email/, icon: siGmail, label: "Gmail" },
-  { match: /outlook/, icon: siMicrosoftoutlook, label: "Outlook" },
-  { match: /linkedin/, icon: siLinkedin, label: "LinkedIn" },
-  { match: /pinterest/, icon: siPinterest, label: "Pinterest" },
-  { match: /snapchat/, icon: siSnapchat, label: "Snapchat" },
-  { match: /tiktok/, icon: siTiktok, label: "TikTok" },
-  { match: /youtube/, icon: siYoutube, label: "YouTube" },
-  { match: /(^|\\s)x(\\s|$)|x services/, icon: siX, label: "X" },
-];
-
-const categoryStyles: Array<{ match: RegExp; symbol: string; color: string; label: string }> = [
-  { match: /business email/, symbol: "✉", color: "#2878D0", label: "Business Email" },
-  { match: /business leads|sales leads/, symbol: "↗", color: "#19A66A", label: "Business Leads" },
-  { match: /business tools/, symbol: "▦", color: "#8B5CF6", label: "Business Tools" },
-  { match: /design assets/, symbol: "✦", color: "#EC4899", label: "Design Assets" },
-  { match: /digital templates/, symbol: "▤", color: "#F59E0B", label: "Digital Templates" },
-  { match: /gift cards/, symbol: "🎁", color: "#E879F9", label: "Gift Cards" },
-  { match: /real estate/, symbol: "⌂", color: "#16A34A", label: "Real Estate Leads" },
-  { match: /recruitment/, symbol: "♙", color: "#0EA5E9", label: "Recruitment Leads" },
-  { match: /subscriptions/, symbol: "▶", color: "#EF4444", label: "Subscriptions" },
-  { match: /international social media/, symbol: "◎", color: "#0EA5E9", label: "International Social Media" },
+const logos: Array<{ match: RegExp; mark: string; color: string; label: string }> = [
+  { match: /facebook/, mark: "f", color: "#1877F2", label: "Facebook" },
+  { match: /instagram/, mark: "◎", color: "#C13584", label: "Instagram" },
+  { match: /gmail|email services|bulk email/, mark: "M", color: "#EA4335", label: "Gmail" },
+  { match: /outlook/, mark: "O", color: "#0078D4", label: "Outlook" },
+  { match: /linkedin/, mark: "in", color: "#0A66C2", label: "LinkedIn" },
+  { match: /pinterest/, mark: "P", color: "#BD081C", label: "Pinterest" },
+  { match: /snapchat/, mark: "👻", color: "#FACC15", label: "Snapchat" },
+  { match: /tiktok/, mark: "♪", color: "#111827", label: "TikTok" },
+  { match: /youtube/, mark: "▶", color: "#FF0033", label: "YouTube" },
+  { match: /(^|\s)x(\s|$)|x services/, mark: "X", color: "#111827", label: "X" },
+  { match: /business email/, mark: "@", color: "#2878D0", label: "Business Email" },
+  { match: /business leads|sales leads/, mark: "↗", color: "#15966A", label: "Business Leads" },
+  { match: /business tools/, mark: "⚙", color: "#7C3AED", label: "Business Tools" },
+  { match: /design assets/, mark: "✦", color: "#DB2777", label: "Design Assets" },
+  { match: /digital templates/, mark: "▤", color: "#D97706", label: "Digital Templates" },
+  { match: /gift cards/, mark: "GIFT", color: "#A21CAF", label: "Gift Cards" },
+  { match: /real estate/, mark: "⌂", color: "#15803D", label: "Real Estate Leads" },
+  { match: /recruitment/, mark: "♙", color: "#0284C7", label: "Recruitment Leads" },
+  { match: /international social media/, mark: "◎", color: "#0EA5E9", label: "International Social Media" },
+  { match: /subscriptions/, mark: "▶", color: "#E11D48", label: "Subscriptions" },
 ];
 
 export default function CategoryIcon({ category, productName, size = 44 }: Props) {
   const text = `${category ?? ""} ${productName ?? ""}`.toLowerCase();
-  const brand = brandRules.find((rule) => rule.match.test(text));
-  const categoryStyle = categoryStyles.find((rule) => rule.match.test(text));
-  const frame: React.CSSProperties = {
-    width: size, height: size, flex: `0 0 ${size}px`, borderRadius: Math.max(9, size * .23),
-    display: "grid", placeItems: "center", overflow: "hidden",
-    background: "#fff", border: "1px solid rgba(15,23,42,.08)",
-  };
-  if (brand) {
-    return <span style={frame} title={brand.label} aria-label={brand.label}>
-      <svg viewBox="0 0 24 24" width={size * .64} height={size * .64} role="img" aria-label={brand.label}>
-        <path fill={`#${brand.icon.hex}`} d={brand.icon.path} />
-      </svg>
-    </span>;
-  }
-  const color = categoryStyle?.color ?? "#64748b";
-  return <span style={{ ...frame, background: color, color: "#fff", fontSize: size * .58, fontWeight: 800 }} title={categoryStyle?.label ?? category ?? "Digital product"} aria-label={categoryStyle?.label ?? category ?? "Digital product"}>
-    {categoryStyle?.symbol ?? "◇"}
-  </span>;
+  const logo = logos.find((item) => item.match.test(text));
+  const markSize = logo?.mark.length && logo.mark.length > 2 ? size * .19 : size * .55;
+  return (
+    <span
+      title={logo?.label ?? category ?? "Digital product"}
+      aria-label={logo?.label ?? category ?? "Digital product"}
+      style={{
+        width: size, height: size, flex: `0 0 ${size}px`, borderRadius: Math.max(7, size * .23),
+        display: "inline-grid", placeItems: "center", overflow: "hidden",
+        background: logo?.color ?? "#64748b", color: logo?.color === "#FACC15" ? "#111827" : "#fff",
+        fontFamily: "Arial, Helvetica, sans-serif", fontSize: markSize, fontWeight: 800,
+        lineHeight: 1, letterSpacing: logo?.mark === "f" ? "-2px" : 0,
+        boxShadow: "inset 0 0 0 1px #ffffff22",
+      }}
+    >{logo?.mark ?? "◇"}</span>
+  );
 }
