@@ -32,6 +32,7 @@ export default function App() {
   const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState("All");
+  const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [search, setSearch] = useState("");
   const [activeTab, setActiveTab] = useState("Home");
   const [loading, setLoading] = useState(true);
@@ -322,6 +323,7 @@ export default function App() {
         <button className="language-pill" type="button" aria-label="Language: English"><span aria-hidden="true">◎</span> EN</button>
       </header>
 
+      {!selectedCategory && <>
       <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
@@ -336,7 +338,11 @@ export default function App() {
               type="button"
               aria-pressed={activeCategory === category}
               className={activeCategory === category ? "category-card active" : "category-card"}
-              onClick={() => setActiveCategory(category)}
+              onClick={() => {
+                const chosen = categories.find((item) => item.name === category);
+                if (chosen) { setSelectedCategory(chosen); setActiveCategory(category); setSearch(""); }
+                else { setActiveCategory("All"); }
+              }}
             >
               <span className="category-card-icon">
                 {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
@@ -408,7 +414,40 @@ export default function App() {
           </>
         )}
       </section>
+      </>}
 
+      {selectedCategory && (
+        <section className="catalog-section" style={{paddingTop:28,minHeight:"70vh"}}>
+          <button type="button" className="hero-link" onClick={() => setSelectedCategory(null)} style={{background:"transparent",border:0,cursor:"pointer",marginBottom:20}}>← Back to categories</button>
+          <div className="section-heading">
+            <div><span className="eyebrow">BROWSE CATEGORY</span><h2>{selectedCategory.name}</h2><p className="muted-heading">Choose a product to explore its available services.</p></div>
+            <span className="result-count">{products.filter(p => p.category?.[0]?.name === selectedCategory.name).length} products</span>
+          </div>
+          <div style={{display:"grid",gap:16,marginTop:22}}>
+            {products.filter(p => p.category?.[0]?.name === selectedCategory.name).map(product => {
+              const services = subProducts.filter(s => s.product_id === product.id);
+              return <article key={product.id} className="product-card" style={{padding:18}}>
+                <div style={{display:"flex",alignItems:"center",gap:14}}>
+                  <div className="product-icon">{product.image_url ? <img src={product.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/> : <CategoryIcon category={selectedCategory.name} productName={product.name} size={42}/>}</div>
+                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
+                </div>
+                {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
+                  <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
+                  {services.map(service => {
+                    const unavailable = service.stock_quantity === 0 || service.available_slots === 0;
+                    return <div key={service.id} style={{display:"flex",alignItems:"center",gap:12,padding:12,border:"1px solid #ffffff18",borderRadius:12,background:"#0b1422"}}>
+                      {service.image_url ? <img src={service.image_url} alt="" style={{width:48,height:48,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedCategory.name} productName={service.name} size={42}/>}
+                      <div style={{flex:1,minWidth:0}}><strong style={{fontSize:13}}>{service.name}</strong><p style={{fontSize:11,margin:"4px 0",color:"#aeb7c4"}}>{service.description || "Digital service"}</p><strong style={{fontSize:13,color:"#c8ff91"}}>{money(Number(service.price))}</strong></div>
+                      <a href={unavailable ? undefined : "/checkout?product="+encodeURIComponent(product.id)+"&service="+encodeURIComponent(service.id)} aria-disabled={unavailable} style={{padding:"9px 12px",borderRadius:9,background:unavailable?"#374151":"#b7f36b",color:unavailable?"#9ca3af":"#102039",fontSize:12,fontWeight:700,textDecoration:"none",pointerEvents:unavailable?"none":"auto"}}>{unavailable ? "Sold out" : "Buy"}</a>
+                    </div>;
+                  })}
+                </div> : <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:16,borderTop:"1px solid #ffffff18",paddingTop:14}}><strong>{money(Number(product.price))}</strong><a href={"/checkout?product="+encodeURIComponent(product.id)} style={{padding:"10px 16px",borderRadius:9,background:"#b7f36b",color:"#102039",fontWeight:700,textDecoration:"none"}}>Buy now</a></div>}
+              </article>;
+            })}
+            {products.filter(p => p.category?.[0]?.name === selectedCategory.name).length === 0 && <div className="empty-state"><h3>No products in this category yet</h3><p>New listings will appear here when published.</p></div>}
+          </div>
+        </section>
+      )}
 
       {selectedProduct && (
         <div role="presentation" onClick={() => setSelectedProduct(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(5, 10, 20, .78)", display: "grid", placeItems: "center", padding: 18, overflowY: "auto" }}>
