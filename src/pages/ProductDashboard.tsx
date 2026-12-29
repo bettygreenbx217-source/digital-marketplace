@@ -240,6 +240,7 @@ export default function ProductDashboard() {
             {visibleProducts.length === 0 ? <div className="pd-empty"><span>▦</span><h3>No products found</h3><p>Add a product or change your filters.</p><button className="pd-primary" onClick={startNew}>Add your first product</button></div> :
               <div className="pd-product-list">
                 {visibleProducts.map(product => (
+                  <>
                   <article className="pd-product-row" key={product.id}>
                     <div className="pd-thumb">{product.image_url ? <img src={product.image_url} alt="" /> : <CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={44} />}</div>
                     <div className="pd-product-info"><strong>{product.name}</strong><span>{product.category?.[0]?.name ?? "Uncategorised"} · {money(Number(product.price))}</span><small>{product.stock_quantity === null ? "Unlimited stock" : product.stock_quantity + " in stock"}</small></div>
@@ -262,6 +263,7 @@ export default function ProductDashboard() {
                     </form>
                     <div className="pd-product-list">{subProducts.filter(s => s.product_id === product.id).map(service => <article className="pd-product-row" key={service.id}><div className="pd-product-info"><strong>{service.name}</strong><span>{money(Number(service.price))}</span><small>Stock: {service.stock_quantity ?? "Unlimited"} · Slots: {service.available_slots ?? "Unlimited"} · {service.status}</small></div><div className="pd-actions"><button onClick={() => editService(service)}>Edit</button><button className="pd-delete" onClick={() => void deleteService(service)}>Delete</button></div></article>)}</div>
                   </section>}
+                  </>
                 ))}
               </div>}
           </section>
