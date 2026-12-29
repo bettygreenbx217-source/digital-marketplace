@@ -71,7 +71,7 @@ export default function ProductDashboard() {
   }), [products, query, statusFilter, categoryFilter]);
   const stats = { total: products.length, active: products.filter(p => p.status === "active").length, drafts: products.filter(p => p.status === "draft").length, low: products.filter(p => p.stock_quantity !== null && p.stock_quantity <= 5 && p.status !== "archived").length };
 
-  function startNew() { setEditing(null); setDraft(emptyDraft); setEditorOpen(true); setError(""); setNotice(""); }
+  function startNew() { setActiveTab("products"); setEditing(null); setDraft(emptyDraft); setEditorOpen(true); setError(""); setNotice(""); }
   function startEdit(p: Product) {
     setEditing(p);
     setDraft({ name: p.name, description: p.description ?? "", price: String(p.price), category_id: p.category_id ?? "", image_url: p.image_url ?? "", stock_quantity: p.stock_quantity === null ? "" : String(p.stock_quantity), slots_available: String(p.slots_available ?? 0), status: p.status === "active" ? "active" : "draft" });
