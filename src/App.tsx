@@ -244,8 +244,8 @@ export default function App() {
           <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>Checkout</h1>
           {loading ? <p style={{ color: "#aeb7c4" }}>Loading your selected product…</p> :
             loadError ? <p style={{ color: "#ffb4b4" }}>{loadError}</p> :
-            !checkoutProduct ? <div>
-              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>We couldn't identify the product for this checkout. Return to the catalogue and select a product again.</p>
+            (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService)) ? <div>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : "This product has separate services. Please return and choose the service you want."}</p>
               <a className="hero-link" href="/">Back to PlugMarket</a>
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
@@ -405,7 +405,7 @@ export default function App() {
                   <h3>{product.name}</h3>
                   <p>{product.description || "More information coming soon."}</p>
                   <div className="product-card-bottom">
-                    <strong>{money(Number(product.price))}</strong>
+                    <strong>{subProducts.some(s => s.product_id === product.id) ? "View services" : money(Number(product.price))}</strong>
                     <button
                       className="arrow-button"
                       aria-label={"View " + product.name}
