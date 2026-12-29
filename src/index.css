@@ -93,3 +93,18 @@
 .pd-auth-wrap{display:grid;place-items:center;padding:20px}.pd-auth{width:min(100%,390px);display:grid;gap:14px;padding:25px;border:1px solid #ffffff19;border-radius:15px;background:#111a26;box-shadow:0 20px 70px #0007}.pd-auth .pd-brand{margin-bottom:7px}.pd-auth h1{margin:0;font:600 26px "Space Grotesk"}.pd-auth p{margin:-7px 0 6px;color:#93a0b1;font-size:11px;line-height:1.7}.pd-back{color:#aab7c7;text-align:center;text-decoration:none;font-size:10px}.pd-loading{padding:50px;text-align:center;color:#aab7c7;font-size:12px}
 @media(max-width:900px){.pd-layout{grid-template-columns:1fr}.pd-sidebar{display:none}.pd-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.pd-topbar{padding:0 15px}.pd-user>span{display:none}.pd-content{padding:25px 14px 60px}.pd-heading{align-items:flex-start}.pd-heading h1{font-size:25px}.pd-heading p{max-width:220px;line-height:1.5}.pd-toolbar{grid-template-columns:1fr 1fr}.pd-toolbar input{grid-column:1/-1}.pd-product-row{grid-template-columns:42px minmax(0,1fr) auto;gap:9px;padding:12px}.pd-thumb{width:40px;height:40px}.pd-status{grid-column:3;grid-row:1}.pd-actions{grid-column:2/-1;justify-content:flex-start;flex-wrap:wrap}.pd-form-grid{grid-template-columns:1fr}.pd-form-grid .pd-wide{grid-column:auto}.pd-stats article{padding:13px}.pd-stats article strong{font-size:24px}}
+
+
+/* Clickable brand-logo category cards */
+.category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding:17px 0 24px}
+.category-card{position:relative;display:flex;min-width:0;min-height:126px;flex-direction:column;align-items:center;justify-content:center;gap:11px;padding:17px 10px 14px;border:1px solid #ffffff18;border-radius:14px;background:linear-gradient(145deg,#151d29,#101620);color:#e8edf5;text-align:center;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease}
+.category-card:hover{transform:translateY(-3px);border-color:#b7f36b66;box-shadow:0 12px 28px #0005}
+.category-card.active{border-color:#b7f36b;background:linear-gradient(145deg,#b7f36b20,#151d29);box-shadow:inset 0 0 0 1px #b7f36b22,0 8px 25px #0004}
+.category-card-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:16px;background:#ffffff08}
+.category-card-icon>span:first-child{box-shadow:0 5px 15px #0005}
+.category-card-name{max-width:100%;font-size:11px;font-weight:700;line-height:1.35;overflow-wrap:anywhere}
+.category-card-arrow{position:absolute;right:9px;top:8px;color:#738195;font-size:12px}
+.category-card.active .category-card-arrow{color:#c8ff91}
+.all-category-mark{display:grid;place-items:center;width:48px;height:48px;border-radius:14px;background:#b7f36b;color:#14200d;font-size:27px;font-weight:800}
+@media(max-width:760px){.category-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.category-card{min-height:116px;padding:14px 7px 12px}.category-card-icon{width:54px;height:54px}}
+@media(max-width:430px){.category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.category-card{min-height:112px}.category-card-name{font-size:10px}}
