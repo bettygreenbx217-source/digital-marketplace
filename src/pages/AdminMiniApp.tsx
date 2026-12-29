@@ -18,11 +18,14 @@ export default function AdminMiniApp() {
   const [error, setError] = useState("");
   useEffect(() => {
     if (sessionStorage.getItem("pm_admin_unlocked") === "1") setAllowed(true);
+    const webApp = window.Telegram?.WebApp;
+    webApp?.ready?.();
+    webApp?.expand?.();
     let attempts = 0;
     const capture = () => {
       const initData = window.Telegram?.WebApp?.initData ?? "";
       if (initData) { sessionStorage.setItem("pm_telegram_init_data", initData); return; }
-      if (++attempts < 30) window.setTimeout(capture, 100);
+      if (++attempts < 100) window.setTimeout(capture, 100);
     };
     capture();
   }, []);
@@ -47,6 +50,11 @@ export default function AdminMiniApp() {
     }
   }
   function open(href: string) {
+    const webApp = window.Telegram?.WebApp;
+    webApp?.ready?.();
+    webApp?.expand?.();
+    const initData = webApp?.initData ?? "";
+    if (initData) sessionStorage.setItem("pm_telegram_init_data", initData);
     if (href.startsWith("https://t.me/")) {
       if (window.Telegram?.WebApp?.openTelegramLink) window.Telegram.WebApp.openTelegramLink(href);
       else window.location.href = href;
