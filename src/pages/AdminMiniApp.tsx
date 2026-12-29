@@ -18,6 +18,13 @@ export default function AdminMiniApp() {
   const [error, setError] = useState("");
   useEffect(() => {
     if (sessionStorage.getItem("pm_admin_unlocked") === "1") setAllowed(true);
+    let attempts = 0;
+    const capture = () => {
+      const initData = window.Telegram?.WebApp?.initData ?? "";
+      if (initData) { sessionStorage.setItem("pm_telegram_init_data", initData); return; }
+      if (++attempts < 30) window.setTimeout(capture, 100);
+    };
+    capture();
   }, []);
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
