@@ -37,3 +37,29 @@
 .seller-banner:after{content:"";position:absolute;inset:-100% auto -100% -35%;width:25%;transform:rotate(22deg);background:linear-gradient(90deg,transparent,#ffffff0c,transparent);animation:pm-sheen 8s ease-in-out infinite}
 @keyframes pm-sheen{0%,65%{left:-35%}100%{left:130%}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+
+/* Admin dashboard */
+.admin-overlay{position:fixed;inset:0;z-index:1200;display:grid;place-items:center;padding:14px;background:#03060bd9;backdrop-filter:blur(12px);overflow-y:auto}
+.admin-panel{width:min(100%,560px);max-height:94vh;overflow-y:auto;padding:22px;border:1px solid #ffffff20;border-radius:18px;background:#111722;color:#f3f4f6;box-shadow:0 25px 90px #000b}
+.admin-panel-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.admin-panel-head h2{margin:6px 0 0;font:600 25px "Space Grotesk"}
+.admin-close{width:34px;height:34px;border:1px solid #ffffff20;border-radius:50%;background:#202a38;color:#fff;font-size:23px}
+.admin-form{display:grid;gap:12px;padding:17px;border:1px solid #ffffff16;border-radius:12px;background:#ffffff05}
+.admin-form p,.admin-muted{margin:0;color:#9ba7b8;font-size:12px;line-height:1.6}
+.admin-form h3,.admin-products h3{margin:0 0 2px;font:600 16px "Space Grotesk"}
+.admin-form label{display:grid;gap:6px;color:#aeb8c7;font-size:11px}
+.admin-form input,.admin-form textarea,.admin-form select,.admin-product-row select{width:100%;min-width:0;padding:11px 12px;border:1px solid #ffffff1c;border-radius:8px;outline:none;background:#0c121c;color:#f3f4f6;font-size:12px}
+.admin-form input:focus,.admin-form textarea:focus,.admin-form select:focus{border-color:#b7f36b88}
+.admin-primary{padding:12px;border:0;border-radius:9px;background:#b7f36b;color:#11170c;font-weight:700;font-size:12px}
+.admin-primary:disabled{opacity:.6}
+.admin-account{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;color:#9ba7b8;font-size:11px}
+.admin-account button{border:0;background:transparent;color:#c6ff91;font-size:11px}
+.admin-products{display:grid;gap:10px;margin-top:18px}
+.admin-product-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid #ffffff15;border-radius:9px;background:#ffffff05}
+.admin-product-row div{display:grid;gap:4px;min-width:0}
+.admin-product-row strong{overflow-wrap:anywhere;font-size:12px}
+.admin-product-row small{color:#9ba7b8;font-size:10px}
+.admin-product-row select{width:auto;max-width:115px;padding:8px;font-size:10px}
+.admin-message{margin:13px 0 0;padding:10px 12px;border-radius:8px;background:#b7f36b14;color:#caff9a;font-size:11px;line-height:1.5}
+@media(max-width:430px){.admin-panel{padding:16px}.admin-product-row{align-items:flex-start}.admin-product-row select{max-width:100px}}
