@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
+import ProductDashboard from "./pages/ProductDashboard";
 
 type Product = {
   id: string;
@@ -21,6 +22,7 @@ const money = (amount: number) =>
   }).format(amount);
 
 export default function App() {
+  if (window.location.pathname.replace(/\\/+$/, "") === "/dashboard/products") return <ProductDashboard />;
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState("All");
