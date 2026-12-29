@@ -1,16 +1,25 @@
-type Props = { category?: string | null; productName?: string | null; size?: number };
+import {
+  siFacebook, siGmail, siInstagram, siLinkedin, siMicrosoftoutlook,
+  siPinterest, siSnapchat, siTiktok, siYoutube, siX,
+} from "simple-icons/icons";
 
-const logos: Array<{ match: RegExp; mark: string; color: string; label: string }> = [
-  { match: /facebook/, mark: "f", color: "#1877F2", label: "Facebook" },
-  { match: /instagram/, mark: "◎", color: "#C13584", label: "Instagram" },
-  { match: /gmail|email services|bulk email/, mark: "M", color: "#EA4335", label: "Gmail" },
-  { match: /outlook/, mark: "O", color: "#0078D4", label: "Outlook" },
-  { match: /linkedin/, mark: "in", color: "#0A66C2", label: "LinkedIn" },
-  { match: /pinterest/, mark: "P", color: "#BD081C", label: "Pinterest" },
-  { match: /snapchat/, mark: "👻", color: "#FACC15", label: "Snapchat" },
-  { match: /tiktok/, mark: "♪", color: "#111827", label: "TikTok" },
-  { match: /youtube/, mark: "▶", color: "#FF0033", label: "YouTube" },
-  { match: /(^|\s)x(\s|$)|x services/, mark: "X", color: "#111827", label: "X" },
+type Props = { category?: string | null; productName?: string | null; size?: number };
+type Brand = { match: RegExp; icon: { path: string; hex: string }; label: string };
+
+const brands: Brand[] = [
+  { match: /facebook/, icon: siFacebook, label: "Facebook" },
+  { match: /instagram/, icon: siInstagram, label: "Instagram" },
+  { match: /gmail|email services|bulk email/, icon: siGmail, label: "Gmail" },
+  { match: /outlook/, icon: siMicrosoftoutlook, label: "Outlook" },
+  { match: /linkedin/, icon: siLinkedin, label: "LinkedIn" },
+  { match: /pinterest/, icon: siPinterest, label: "Pinterest" },
+  { match: /snapchat/, icon: siSnapchat, label: "Snapchat" },
+  { match: /tiktok/, icon: siTiktok, label: "TikTok" },
+  { match: /youtube/, icon: siYoutube, label: "YouTube" },
+  { match: /(^|\\s)x(\\s|$)|x services/, icon: siX, label: "X" },
+];
+
+const generic: Array<{ match: RegExp; mark: string; color: string; label: string }> = [
   { match: /business email/, mark: "@", color: "#2878D0", label: "Business Email" },
   { match: /business leads|sales leads/, mark: "↗", color: "#15966A", label: "Business Leads" },
   { match: /business tools/, mark: "⚙", color: "#7C3AED", label: "Business Tools" },
@@ -25,20 +34,24 @@ const logos: Array<{ match: RegExp; mark: string; color: string; label: string }
 
 export default function CategoryIcon({ category, productName, size = 44 }: Props) {
   const text = `${category ?? ""} ${productName ?? ""}`.toLowerCase();
-  const logo = logos.find((item) => item.match.test(text));
-  const markSize = logo?.mark.length && logo.mark.length > 2 ? size * .19 : size * .55;
+  const brand = brands.find((item) => item.match.test(text));
+  const fallback = generic.find((item) => item.match.test(text));
   return (
     <span
-      title={logo?.label ?? category ?? "Digital product"}
-      aria-label={logo?.label ?? category ?? "Digital product"}
+      title={brand?.label ?? fallback?.label ?? category ?? "Digital product"}
+      aria-label={brand?.label ?? fallback?.label ?? category ?? "Digital product"}
       style={{
         width: size, height: size, flex: `0 0 ${size}px`, borderRadius: Math.max(7, size * .23),
         display: "inline-grid", placeItems: "center", overflow: "hidden",
-        background: logo?.color ?? "#64748b", color: logo?.color === "#FACC15" ? "#111827" : "#fff",
-        fontFamily: "Arial, Helvetica, sans-serif", fontSize: markSize, fontWeight: 800,
-        lineHeight: 1, letterSpacing: logo?.mark === "f" ? "-2px" : 0,
-        boxShadow: "inset 0 0 0 1px #ffffff22",
+        background: brand ? `#${brand.icon.hex}` : fallback?.color ?? "#64748b",
+        color: "#fff", fontFamily: "Arial, Helvetica, sans-serif",
+        fontSize: fallback?.mark && fallback.mark.length > 2 ? size * .19 : size * .55,
+        fontWeight: 800, lineHeight: 1, boxShadow: "inset 0 0 0 1px #ffffff22",
       }}
-    >{logo?.mark ?? "◇"}</span>
+    >
+      {brand
+        ? <svg viewBox="0 0 24 24" width={size * .62} height={size * .62} role="img" aria-hidden="true"><path fill="currentColor" d={brand.icon.path} /></svg>
+        : fallback?.mark ?? "◇"}
+    </span>
   );
 }
