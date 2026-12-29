@@ -13,6 +13,7 @@ type Product = {
   status: "active" | "draft" | "archived";
 };
 
+type SubProduct = { id:string; product_id:string; name:string; description:string|null; image_url:string|null; price:number; stock_quantity:number|null; available_slots:number|null; status:"active"|"draft"|"archived" };
 type Category = { id: string; name: string; slug: string };
 
 const money = (amount: number) =>
@@ -25,6 +26,7 @@ const money = (amount: number) =>
 export default function App() {
   if ((window.location.pathname.endsWith("/") ? window.location.pathname.slice(0, -1) : window.location.pathname) === "/dashboard/products") return <ProductDashboard />;
   const [products, setProducts] = useState<Product[]>([]);
+  const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
@@ -66,30 +68,20 @@ export default function App() {
       setLoading(true);
       setLoadError("");
 
-      const [categoryResult, productResult] = await Promise.all([
-        supabase
-          .from("categories")
-          .select("id,name,slug")
-          .eq("is_active", true)
-          .order("name"),
-        supabase
-          .from("products")
-          .select("id,name,description,image_url,price,category:categories(name),status")
-          .eq("status", "active")
-          .order("created_at", { ascending: false }),
+      const [categoryResult, productResult, serviceResult] = await Promise.all([
+        supabase.from("categories").select("id,name,slug").eq("is_active", true).order("name"),
+        supabase.from("products").select("id,name,description,image_url,price,category:categories(name),status").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,status").eq("status", "active").order("created_at", { ascending: false }),
       ]);
 
       if (cancelled) return;
 
-      if (categoryResult.error || productResult.error) {
-        setLoadError(
-          categoryResult.error?.message ||
-            productResult.error?.message ||
-            "Could not load the marketplace."
-        );
+      if (categoryResult.error || productResult.error || serviceResult.error) {
+        setLoadError(categoryResult.error?.message || productResult.error?.message || serviceResult.error?.message || "Could not load the marketplace.");
       } else {
         setCategories(categoryResult.data ?? []);
         setProducts((productResult.data ?? []) as Product[]);
+        setSubProducts((serviceResult.data ?? []) as SubProduct[]);
       }
 
       setLoading(false);
@@ -189,9 +181,12 @@ export default function App() {
     }
   }
 
-  const checkoutProductId = new URLSearchParams(window.location.search).get("product");
+  const checkoutParams = new URLSearchParams(window.location.search);
+  const checkoutProductId = checkoutParams.get("product");
+  const checkoutServiceId = checkoutParams.get("service");
   const isCheckoutRoute = window.location.pathname.replace(/\/+$/, "") === "/checkout";
   const checkoutProduct = products.find((product) => product.id === checkoutProductId);
+  const checkoutService = subProducts.find((service) => service.id === checkoutServiceId && service.product_id === checkoutProductId);
 
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
@@ -212,7 +207,7 @@ export default function App() {
 
   async function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!checkoutProduct || !receiptFile) { setCheckoutMessage("Please attach your transfer receipt."); return; }
+    if (!checkoutProduct || (subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || !receiptFile) { setCheckoutMessage("Choose an available service and attach your payment receipt."); return; }
     if (receiptFile.size > 5 * 1024 * 1024) { setCheckoutMessage("Receipt must be smaller than 5 MB."); return; }
     setCheckoutBusy(true);
     setCheckoutMessage("");
@@ -221,7 +216,7 @@ export default function App() {
       let binary = "";
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       const result = await supabase.functions.invoke("submit-order", { body: {
-        product_id: checkoutProduct.id, customer_name: checkoutName, customer_email: checkoutEmail,
+        product_id: checkoutProduct.id, sub_product_id: checkoutService?.id ?? null, customer_name: checkoutName, customer_email: checkoutEmail,
         customer_phone: checkoutPhone, payment_method: paymentMethod, payment_reference: paymentReference,
         receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary)
       }});
@@ -255,11 +250,12 @@ export default function App() {
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
               <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{checkoutProduct.category?.[0]?.name ?? "Digital product"}</p>
-              <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutProduct.name}</h2>
-              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutProduct.description || "Digital product from PlugMarket."}</p>
+              <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutService?.name ?? checkoutProduct.name}</h2>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutService?.description || checkoutProduct.description || "Digital product from PlugMarket."}</p>
+              {checkoutService && <p style={{color:"#aeb7c4",fontSize:12}}>Stock: {checkoutService.stock_quantity ?? "Unlimited"} · Slots: {checkoutService.available_slots ?? "Unlimited"}</p>}
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0", marginTop: 16, borderTop: "1px solid #ffffff18", borderBottom: "1px solid #ffffff18" }}>
                 <span style={{ color: "#aeb7c4" }}>Total</span>
-                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutProduct.price))}</strong>
+                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutService?.price ?? checkoutProduct.price))}</strong>
               </div>
 
               {!submittedOrder ? <form onSubmit={handleCheckoutSubmit} style={{ display: "grid", gap: 13, marginTop: 22 }}>
@@ -442,9 +438,18 @@ export default function App() {
             {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)" }}><CategoryIcon category={selectedProduct.category?.[0]?.name} productName={selectedProduct.name} size={76} /></div>}
             <span className="product-category">{selectedProduct.category?.[0]?.name ?? "Digital product"}</span>
             <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
-            <strong style={{ display: "block", fontSize: 23, marginBottom: 14 }}>{money(Number(selectedProduct.price))}</strong>
-            <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Contact the PlugMarket team for more information about this product."}</p>
-            <a href={"/checkout?product=" + encodeURIComponent(selectedProduct.id)} style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, width: "100%", marginTop: 18, padding: "13px 16px", borderRadius: 12, background: "#b7f36b", color: "#102039", fontWeight: 700, textAlign: "center", textDecoration: "none" }}><span aria-hidden="true" style={{ display: "grid", placeItems: "center", width: 25, height: 25, flex: "0 0 25px", borderRadius: 7, background: "#102039", color: "#b7f36b" }}><svg viewBox="0 0 24 24" width="17" height="17" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M6 19V5h7a5 5 0 0 1 0 10H6" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg></span><span>Continue to checkout</span></a>
+            <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Choose one of the available services below."}</p>
+            {subProducts.filter(s => s.product_id === selectedProduct.id).length > 0 ? <div style={{display:"grid",gap:10,marginTop:18}}>
+              <h3 style={{margin:"4px 0",fontSize:16}}>Available services</h3>
+              {subProducts.filter(s => s.product_id === selectedProduct.id).map(service => {
+                const unavailable = service.stock_quantity === 0 || service.available_slots === 0;
+                return <article key={service.id} style={{display:"flex",gap:12,alignItems:"center",padding:12,border:"1px solid #ffffff1c",borderRadius:13,background:"#0b1422"}}>
+                  {service.image_url ? <img src={service.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedProduct.category?.[0]?.name} productName={service.name} size={48}/>}
+                  <div style={{flex:1,minWidth:0}}><strong>{service.name}</strong><p style={{margin:"4px 0",fontSize:12,color:"#aeb7c4"}}>{service.description || "Available service"}</p><strong style={{color:"#c8ff91"}}>{money(Number(service.price))}</strong><p style={{margin:"3px 0 0",fontSize:10,color:"#91a0b4"}}>Stock: {service.stock_quantity ?? "Unlimited"} · Slots: {service.available_slots ?? "Unlimited"}</p></div>
+                  <a aria-disabled={unavailable} href={unavailable ? undefined : "/checkout?product="+encodeURIComponent(selectedProduct.id)+"&service="+encodeURIComponent(service.id)} style={{padding:"9px 12px",borderRadius:9,background:unavailable?"#374151":"#b7f36b",color:unavailable?"#9ca3af":"#102039",fontSize:12,fontWeight:700,textDecoration:"none",pointerEvents:unavailable?"none":"auto"}}>{unavailable ? "Sold out" : "Buy"}</a>
+                </article>;
+              })}
+            </div> : <div style={{marginTop:16}}><strong style={{fontSize:23}}>{money(Number(selectedProduct.price))}</strong><a href={"/checkout?product="+encodeURIComponent(selectedProduct.id)} style={{display:"flex",justifyContent:"center",marginTop:14,padding:13,borderRadius:12,background:"#b7f36b",color:"#102039",fontWeight:700,textDecoration:"none"}}>Continue to checkout</a></div>}
             <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 10, padding: "13px 16px", border: "1px solid #ffffff20", borderRadius: 12, background: "transparent", color: "#cbd5e1", fontWeight: 600, cursor: "pointer" }}>Continue browsing</button>
           </section>
         </div>
