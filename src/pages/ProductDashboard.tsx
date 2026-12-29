@@ -29,6 +29,7 @@ export default function ProductDashboard() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [editing, setEditing] = useState<Product | null>(null);
+  const [editorOpen, setEditorOpen] = useState(false);
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
@@ -92,7 +93,7 @@ export default function ProductDashboard() {
     setBusy(false);
   }
 
-  function startNew() { setEditing(null); setDraft(emptyDraft); setNotice(""); setError(""); }
+  function startNew() { setEditing(null); setDraft(emptyDraft); setEditorOpen(true); setNotice(""); setError(""); }
   function startEdit(product: Product) {
     setEditing(product);
     setDraft({ name: product.name, description: product.description ?? "", price: String(product.price), category_id: product.category_id ?? "", image_url: product.image_url ?? "", stock_quantity: product.stock_quantity === null ? "" : String(product.stock_quantity), status: product.status === "active" ? "active" : "draft" });
@@ -183,9 +184,9 @@ export default function ProductDashboard() {
             <select aria-label="Filter by status" value={statusFilter} onChange={e => setStatusFilter(e.target.value)}><option value="all">All statuses</option><option value="active">Published</option><option value="draft">Drafts</option><option value="archived">Archived</option></select>
             <select aria-label="Filter by category" value={categoryFilter} onChange={e => setCategoryFilter(e.target.value)}><option value="all">All categories</option>{categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</select>
           </div>
-          {editing !== null || draft !== emptyDraft ? (
+          {editorOpen ? (
             <form className="pd-editor" onSubmit={saveProduct}>
-              <div className="pd-editor-head"><div><span className="pd-kicker">{editing ? "UPDATE LISTING" : "NEW LISTING"}</span><h2>{editing ? "Edit product" : "Add a product"}</h2></div><button type="button" className="pd-quiet" onClick={() => { setEditing(null); setDraft(emptyDraft); }}>Close</button></div>
+              <div className="pd-editor-head"><div><span className="pd-kicker">{editing ? "UPDATE LISTING" : "NEW LISTING"}</span><h2>{editing ? "Edit product" : "Add a product"}</h2></div><button type="button" className="pd-quiet" onClick={() => { setEditing(null); setDraft(emptyDraft); setEditorOpen(false); }}>Close</button></div>
               <div className="pd-form-grid">
                 <label>Product name<input value={draft.name} onChange={e => setDraft({...draft,name:e.target.value})} required /></label>
                 <label>Price (₦)<input type="number" min="0" step="1" value={draft.price} onChange={e => setDraft({...draft,price:e.target.value})} required /></label>
@@ -195,7 +196,7 @@ export default function ProductDashboard() {
                 <label className="pd-wide">Description<textarea rows={3} value={draft.description} onChange={e => setDraft({...draft,description:e.target.value})} /></label>
                 <label>Status<select value={draft.status} onChange={e => setDraft({...draft,status:e.target.value as Draft["status"]})}><option value="draft">Save as draft</option><option value="active">Publish now</option></select></label>
               </div>
-              <div className="pd-editor-actions"><button type="button" className="pd-quiet" onClick={() => { setEditing(null); setDraft(emptyDraft); }}>Cancel</button><button className="pd-primary" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Create product"}</button></div>
+              <div className="pd-editor-actions"><button type="button" className="pd-quiet" onClick={() => { setEditing(null); setDraft(emptyDraft); setEditorOpen(false); }}>Cancel</button><button className="pd-primary" disabled={busy}>{busy ? "Saving…" : editing ? "Save changes" : "Create product"}</button></div>
             </form>
           ) : null}
           <section className="pd-table-card">
