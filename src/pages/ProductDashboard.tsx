@@ -21,12 +21,12 @@ async function adminRequest(action: string, extra: Record<string, unknown> = {})
 }
 type Category = { id: string; name: string; slug: string; description?: string | null; image_url?: string | null; display_order?: number; is_featured?: boolean; is_active?: boolean };
 type Subcategory = { id: string; category_id: string; name: string; slug: string };
-type Product = { id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number; stock_quantity: number | null; slots_available?: number; status: "active" | "draft" | "archived"; category_id: string | null; subcategory_id?: string | null; category?: { name: string }[] | null; created_at: string };
+type Product = { id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number; stock_quantity: number | null; slots_available?: number; status: "active" | "draft" | "archived"; category_id: string | null; subcategory_id?: string | null; category?: { name: string } | null; created_at: string };
 type SubProduct = { id: string; product_id: string; name: string; slug: string; description: string | null; price: number; image_url: string | null; stock_quantity: number | null; available_slots: number | null; status: "active" | "draft" | "archived" };
 type Order = { id:string; order_number:string; status:string; payment_status:string; total_amount:number; currency:string; customer_name:string; customer_email:string|null; customer_phone:string|null; created_at:string; payment_method:string|null; payment_reference:string|null; receipt_url:string|null; items:{id:string;product_name:string;unit_price:number;quantity:number;line_total:number}[] };
 type Draft = { name: string; description: string; price: string; category_id: string; image_url: string; stock_quantity: string; slots_available: string; status: "active" | "draft" };
 type ServiceDraft = { name: string; description: string; price: string; image_url: string; stock_quantity: string; available_slots: string; status: "active" | "draft" };
-const emptyDraft: Draft = { name: "", description: "", price: "", category_id: "", image_url: "", stock_quantity: "", slots_available: "0", status: "draft" };
+const emptyDraft: Draft = { name: "", description: "", price: "", category_id: "", image_url: "", stock_quantity: "", slots_available: "0", status: "active" };
 const emptyService: ServiceDraft = { name: "", description: "", price: "", image_url: "", stock_quantity: "", available_slots: "", status: "draft" };
 const slugify = (s: string) => s.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const money = (v: number) => new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", maximumFractionDigits: 0 }).format(Number(v || 0));
