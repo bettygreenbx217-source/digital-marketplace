@@ -270,3 +270,18 @@ body{background:#101216;color:#f4f5f7}
 .nav-item.selected span{background:#203a34;color:#6ce4c4}
 .trust-strip{color:#a6afb7}
 @media(prefers-color-scheme:light){html,body,#root{background:#101216}}
+
+
+/* Category dashboard mobile navigation and category tools */
+.pd-mobile-nav{display:none}
+@media(max-width:900px){
+ .pd-mobile-nav{display:flex;position:sticky;top:0;z-index:30;gap:7px;padding:10px 14px;background:#10151d;border-bottom:1px solid #ffffff18}
+ .pd-mobile-nav button{flex:1;min-width:0;padding:11px 6px;border:1px solid #ffffff18;border-radius:10px;background:#171e28;color:#aab6c6;font-size:11px;font-weight:700}
+ .pd-mobile-nav button.active{background:#1c302b;border-color:#43b99a;color:#8ce8cb}
+}
+.pd-inline-form{display:flex;gap:9px;align-items:center;margin:12px 0}
+.pd-inline-form input{flex:1;min-width:0}
+.pd-product-row select{max-width:190px}
+.pd-product-row .pd-thumb img{width:100%;height:100%;object-fit:cover;border-radius:9px}
+.category-featured-label{display:inline-flex;align-items:center;padding:4px 7px;border-radius:20px;background:#183b33;color:#70ddbd;font-size:9px;font-weight:800}
+@media(max-width:650px){.pd-inline-form{align-items:stretch;flex-direction:column}.pd-inline-form button{width:100%}.pd-product-row select{max-width:100%;grid-column:2/-1}.pd-actions{gap:6px}.pd-actions button{padding:8px 9px;font-size:10px}}
