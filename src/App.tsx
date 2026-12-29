@@ -74,7 +74,7 @@ export default function App() {
 
       const [categoryResult, productResult, serviceResult] = await Promise.all([
         supabase.from("categories").select("id,name,slug,description,image_url,display_order,is_featured").eq("is_active", true).order("display_order").order("name"),
-        supabase.from("products").select("id,name,description,image_url,price,category:categories(name),status").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("products").select("id,name,description,image_url,price,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
         supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,status").eq("status", "active").order("created_at", { ascending: false }),
       ]);
 
@@ -429,7 +429,7 @@ export default function App() {
               return <article key={product.id} className="product-card" style={{padding:18}}>
                 <div style={{display:"flex",alignItems:"center",gap:14}}>
                   <div className="product-icon">{product.image_url ? <img src={product.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:12}}/> : <CategoryIcon category={selectedCategory.name} productName={product.name} size={42}/>}</div>
-                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
+                  <div style={{flex:1,minWidth:0}}><span className="product-category">{selectedCategory.name}{product.subcategory?.name ? " / " + product.subcategory.name : ""}</span><h3 style={{margin:"4px 0"}}>{product.name}</h3><p style={{margin:0}}>{product.description || "Choose an available option below."}</p></div>
                 </div>
                 {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
                   <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
