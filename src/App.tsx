@@ -366,15 +366,20 @@ export default function App() {
           {search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}
         </label>
 
-        <div className="category-row">
+        <div className="category-grid">
           {categoryNames.map((category) => (
             <button
               key={category}
-              className={activeCategory === category ? "category-pill active" : "category-pill"}
+              type="button"
+              aria-pressed={activeCategory === category}
+              className={activeCategory === category ? "category-card active" : "category-card"}
               onClick={() => setActiveCategory(category)}
             >
-              {category !== "All" && <CategoryIcon category={category} size={22} />}
-              <span>{category === "All" ? "All categories" : category}</span>
+              <span className="category-card-icon">
+                {category === "All" ? <span className="all-category-mark">✦</span> : <CategoryIcon category={category} size={48} />}
+              </span>
+              <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
+              <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
         </div>
