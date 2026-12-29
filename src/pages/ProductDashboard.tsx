@@ -19,7 +19,8 @@ async function adminRequest(action: string, extra: Record<string, unknown> = {})
   if (!response.ok) throw new Error(result.error ?? "Admin request failed.");
   return result.data;
 }
-type Category = { id: string; name: string; slug: string };
+type Category = { id: string; name: string; slug: string; description?: string | null; image_url?: string | null; display_order?: number; is_featured?: boolean; is_active?: boolean };
+type Subcategory = { id: string; category_id: string; name: string; slug: string };
 type Product = { id: string; name: string; slug: string; description: string | null; image_url: string | null; price: number; stock_quantity: number | null; slots_available?: number; status: "active" | "draft" | "archived"; category_id: string | null; category?: { name: string }[] | null; created_at: string };
 type SubProduct = { id: string; product_id: string; name: string; slug: string; description: string | null; price: number; image_url: string | null; stock_quantity: number | null; available_slots: number | null; status: "active" | "draft" | "archived" };
 type Order = { id:string; order_number:string; status:string; payment_status:string; total_amount:number; currency:string; customer_name:string; customer_email:string|null; customer_phone:string|null; created_at:string; payment_method:string|null; payment_reference:string|null; receipt_url:string|null; items:{id:string;product_name:string;unit_price:number;quantity:number;line_total:number}[] };
@@ -33,6 +34,11 @@ const money = (v: number) => new Intl.NumberFormat("en-NG", { style: "currency",
 export default function ProductDashboard() {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [subcategories, setSubcategories] = useState<Subcategory[]>([]);
+  const [categorySearch, setCategorySearch] = useState("");
+  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
+  const [categoryDraft, setCategoryDraft] = useState({name:"",description:"",image_url:"",display_order:"0",is_featured:false});
+  const [subcategoryName, setSubcategoryName] = useState("");
   const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
   const [checking, setChecking] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -59,6 +65,7 @@ export default function ProductDashboard() {
     const data = await adminRequest("load");
     setProducts((data.products ?? []) as Product[]);
     setCategories((data.categories ?? []) as Category[]);
+    setSubcategories((data.subcategories ?? []) as Subcategory[]);
     setSubProducts((data.subProducts ?? []) as SubProduct[]);
   }, []);
 
@@ -133,12 +140,40 @@ export default function ProductDashboard() {
   async function saveCategory(e: FormEvent<HTMLFormElement>) {
     e.preventDefault(); setBusy(true); setError(""); setNotice("");
     try {
-      const name = categoryName.trim();
-      await adminRequest("save_category", { id: editingCategory?.id, payload: { name, slug: slugify(name), is_active: true } });
+      const name = categoryDraft.name.trim();
+      await adminRequest("save_category", { id: editingCategory?.id, payload: { name, slug: slugify(name), description: categoryDraft.description.trim() || null, image_url: categoryDraft.image_url.trim() || null, display_order: Number(categoryDraft.display_order || 0), is_featured: categoryDraft.is_featured, is_active: editingCategory?.is_active ?? true } });
       setNotice(editingCategory ? "Category updated." : "Category created.");
-      setCategoryName(""); setEditingCategory(null); await loadData();
+      setCategoryDraft({name:"",description:"",image_url:"",display_order:"0",is_featured:false}); setEditingCategory(null); await loadData();
     } catch (e) { setError(e instanceof Error ? e.message : "Could not save category."); }
     finally { setBusy(false); }
+  }
+  async function setCategoryFlag(c: Category, field: "is_active" | "is_featured", value: boolean) {
+    setBusy(true); setError(""); setNotice("");
+    try { await adminRequest("category_update", {id:c.id,payload:{[field]:value}}); setNotice("Category settings updated."); await loadData(); }
+    catch(e) { setError(e instanceof Error ? e.message : "Could not update category."); } finally { setBusy(false); }
+  }
+  async function deleteCategory(c: Category) {
+    if (!window.confirm("Delete "+c.name+"? Categories with products must be emptied first.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await adminRequest("delete_category",{id:c.id}); setNotice("Category deleted."); setSelectedCategoryId(null); await loadData(); }
+    catch(e) { setError(e instanceof Error ? e.message : "Could not delete category."); } finally { setBusy(false); }
+  }
+  async function moveProduct(p: Product, categoryId: string) {
+    setBusy(true); setError(""); setNotice("");
+    try { await adminRequest("move_product_category",{id:p.id,category_id:categoryId || null}); setNotice("Product moved."); await loadData(); }
+    catch(e) { setError(e instanceof Error ? e.message : "Could not move product."); } finally { setBusy(false); }
+  }
+  async function saveSubcategory(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault(); if (!selectedCategoryId) return;
+    setBusy(true); setError(""); setNotice("");
+    try { await adminRequest("save_subcategory",{payload:{category_id:selectedCategoryId,name:subcategoryName.trim(),slug:slugify(subcategoryName)}}); setSubcategoryName(""); setNotice("Subcategory added."); await loadData(); }
+    catch(e) { setError(e instanceof Error ? e.message : "Could not add subcategory."); } finally { setBusy(false); }
+  }
+  async function deleteSubcategory(sc: Subcategory) {
+    if (!window.confirm("Delete "+sc.name+"?")) return;
+    setBusy(true);
+    try { await adminRequest("delete_subcategory",{id:sc.id}); setNotice("Subcategory deleted."); await loadData(); }
+    catch(e) { setError(e instanceof Error ? e.message : "Could not delete subcategory."); } finally { setBusy(false); }
   }
 
   async function loadOrders() {
@@ -165,19 +200,46 @@ export default function ProductDashboard() {
 
   return <main className="pd-page">
     <header className="pd-topbar"><a className="pd-brand" href="/admin"><span className="pd-mark">P</span> PlugMarket <span>/ Admin</span></a><div className="pd-user"><span>Verified Telegram admin</span><button onClick={() => { window.location.href = "/admin"; }}>Admin home</button></div></header>
+    <nav className="pd-mobile-nav" aria-label="Admin sections"><button className={activeTab==="products"?"active":""} onClick={()=>setActiveTab("products")}>▦ Products</button><button className={activeTab==="categories"?"active":""} onClick={()=>{setActiveTab("categories");setEditorOpen(false);setError("");setNotice("");}}>▤ Categories</button><button className={activeTab==="orders"?"active":""} onClick={()=>void showOrders()}>▣ Orders</button></nav>
     <div className="pd-layout">
       <aside className="pd-sidebar"><span className="pd-kicker">WORKSPACE</span><button className={activeTab === "products" ? "pd-side-active" : ""} onClick={() => setActiveTab("products")}>▦　Product catalogue</button><button className={activeTab === "categories" ? "pd-side-active" : ""} onClick={() => { setActiveTab("categories"); setEditorOpen(false); setError(""); setNotice(""); }}>▤　Categories</button><button className={activeTab === "orders" ? "pd-side-active" : ""} onClick={() => void showOrders()}>▣　Orders & receipts</button><a href="/">↗　View marketplace</a><div className="pd-side-note"><b>Catalogue control</b><p>Manage products, services, stock and slots.</p></div></aside>
       <section className="pd-content">
         <div className="pd-heading"><div><span className="pd-kicker">OVERVIEW / {activeTab === "categories" ? "CATEGORIES" : activeTab === "orders" ? "ORDERS" : "PRODUCTS"}</span><h1>{activeTab === "categories" ? "Categories" : activeTab === "orders" ? "Orders & receipts" : "Product catalogue"}</h1><p>{activeTab === "categories" ? "Create and organise the categories shown in your marketplace." : activeTab === "orders" ? "Review customer orders and payment receipts." : "Manage your listings, prices and stock from one place."}</p></div>{activeTab === "products" && <button className="pd-primary pd-add" onClick={startNew}>＋ Add product</button>}</div>
         {activeTab === "categories" ? <>
           {notice && <div className="pd-alert pd-success">{notice}</div>}{error && <div className="pd-alert pd-error">{error}</div>}
-          <section className="pd-editor" style={{marginTop:24}}><div className="pd-editor-head"><div><span className="pd-kicker">{editingCategory ? "UPDATE CATEGORY" : "NEW CATEGORY"}</span><h2>{editingCategory ? "Edit category" : "Add a category"}</h2></div>{editingCategory && <button className="pd-quiet" onClick={() => {setEditingCategory(null);setCategoryName("");}}>Cancel edit</button>}</div>
-            <form onSubmit={saveCategory}><div className="pd-form-grid"><label className="pd-wide">Category name<input required maxLength={60} value={categoryName} onChange={e => setCategoryName(e.target.value)} placeholder="e.g. Social Media" /></label></div><div className="pd-editor-actions"><button className="pd-primary" disabled={busy || !categoryName.trim()}>{busy ? "Saving…" : editingCategory ? "Save category" : "Create category"}</button></div></form>
+          <div className="pd-stats" style={{marginTop:22}}>
+            <article><span>Total categories</span><strong>{categories.length}</strong><small>Catalogue groups</small></article>
+            <article><span>Active</span><strong>{categories.filter(c=>c.is_active!==false).length}</strong><small>Visible to customers</small></article>
+            <article><span>Total products</span><strong>{products.length}</strong><small>Across categories</small></article>
+            <article><span>Unassigned</span><strong>{products.filter(p=>!p.category_id).length}</strong><small>Need a category</small></article>
+          </div>
+          <section className="pd-editor" style={{marginTop:20}}>
+            <div className="pd-editor-head"><div><span className="pd-kicker">{editingCategory?"UPDATE CATEGORY":"NEW CATEGORY"}</span><h2>{editingCategory?"Edit category":"Create a category"}</h2></div>{editingCategory&&<button type="button" className="pd-quiet" onClick={()=>{setEditingCategory(null);setCategoryDraft({name:"",description:"",image_url:"",display_order:"0",is_featured:false});}}>Cancel</button>}</div>
+            <form onSubmit={saveCategory}><div className="pd-form-grid">
+              <label>Category name<input required maxLength={60} value={categoryDraft.name} onChange={e=>setCategoryDraft({...categoryDraft,name:e.target.value})} placeholder="e.g. Social Media"/></label>
+              <label>Display order<input type="number" min="0" value={categoryDraft.display_order} onChange={e=>setCategoryDraft({...categoryDraft,display_order:e.target.value})}/></label>
+              <label className="pd-wide">Image URL<input type="url" value={categoryDraft.image_url} onChange={e=>setCategoryDraft({...categoryDraft,image_url:e.target.value})} placeholder="https://…"/></label>
+              <label className="pd-wide">Description<textarea rows={2} value={categoryDraft.description} onChange={e=>setCategoryDraft({...categoryDraft,description:e.target.value})} placeholder="What customers can find here"/></label>
+              <label style={{display:"flex",alignItems:"center",gap:8}}><input type="checkbox" checked={categoryDraft.is_featured} onChange={e=>setCategoryDraft({...categoryDraft,is_featured:e.target.checked})}/> Feature category</label>
+            </div><div className="pd-editor-actions"><button className="pd-primary" disabled={busy||!categoryDraft.name.trim()}>{busy?"Saving…":editingCategory?"Save category":"Create category"}</button></div></form>
           </section>
-          <section className="pd-table-card" style={{marginTop:20}}><div className="pd-table-head"><div><h2>Marketplace categories</h2><p>{categories.length} active categor{categories.length === 1 ? "y" : "ies"}</p></div><button className="pd-quiet" onClick={() => void loadData()}>↻ Refresh</button></div>
-            {categories.length === 0 ? <div className="pd-empty"><h3>No categories yet</h3><p>Create your first category above.</p></div> : <div className="pd-product-list">{categories.map(c => <article className="pd-product-row" key={c.id}><div className="pd-thumb"><CategoryIcon category={c.name} size={38} /></div><div className="pd-product-info"><strong>{c.name}</strong><span>{products.filter(p => p.category_id === c.id).length} products assigned</span><small>/{c.slug}</small></div><button className="pd-quiet" onClick={() => {setEditingCategory(c);setCategoryName(c.name);}}>Edit</button></article>)}</div>}
-          </section>
-        </> : activeTab === "orders" ? <section className="pd-table-card" style={{marginTop:24}}>
+          <div className="pd-toolbar" style={{marginTop:18}}><input value={categorySearch} onChange={e=>setCategorySearch(e.target.value)} placeholder="Search categories…" aria-label="Search categories"/><button className="pd-quiet" onClick={()=>void loadData()}>↻ Refresh</button></div>
+          {selectedCategoryId ? (()=>{const c=categories.find(x=>x.id===selectedCategoryId); if(!c)return null; const assigned=products.filter(p=>p.category_id===c.id); const children=subcategories.filter(sc=>sc.category_id===c.id); return <section className="pd-table-card" style={{marginTop:16}}>
+            <div className="pd-table-head"><div><button className="pd-quiet" onClick={()=>setSelectedCategoryId(null)}>← All categories</button><h2 style={{marginTop:10}}>{c.name}</h2><p>{c.description||"Manage products and subcategories in this category."}</p></div><span className={"pd-status "+(c.is_active===false?"pd-archived":"pd-active")}>{c.is_active===false?"Hidden":"Published"}</span></div>
+            <div className="pd-stats"><article><span>Products</span><strong>{assigned.length}</strong></article><article><span>Subcategories</span><strong>{children.length}</strong></article></div>
+            <div className="pd-editor" style={{marginTop:14}}><h3>Subcategories</h3><form onSubmit={saveSubcategory} className="pd-inline-form"><input required value={subcategoryName} onChange={e=>setSubcategoryName(e.target.value)} placeholder="New subcategory name"/><button className="pd-primary" disabled={busy||!subcategoryName.trim()}>＋ Add</button></form>
+              {children.map(sc=><article className="pd-product-row" key={sc.id}><div className="pd-product-info"><strong>{sc.name}</strong></div><button className="pd-delete" onClick={()=>void deleteSubcategory(sc)}>Delete</button></article>)}
+            </div>
+            <div className="pd-table-head" style={{marginTop:18}}><div><h2>Products in {c.name}</h2><p>Move products between categories.</p></div><button className="pd-quiet" onClick={startNew}>＋ Add product</button></div>
+            {assigned.length===0?<div className="pd-empty">No products assigned yet.</div>:<div className="pd-product-list">{assigned.map(p=><article className="pd-product-row" key={p.id}><div className="pd-thumb">{p.image_url?<img src={p.image_url} alt=""/>:<CategoryIcon category={c.name} productName={p.name}/>}</div><div className="pd-product-info"><strong>{p.name}</strong><span>{money(p.price)}</span><small>{p.status}</small></div><select aria-label={"Move "+p.name+" to category"} value={p.category_id??""} onChange={e=>void moveProduct(p,e.target.value)}><option value="">Unassigned</option>{categories.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}</select></article>)}</div>}
+          </section>;})() : <section className="pd-table-card" style={{marginTop:16}}><div className="pd-table-head"><div><h2>All categories</h2><p>{categories.length} categories · sorted by display order</p></div></div>
+            {categories.filter(c=>c.name.toLowerCase().includes(categorySearch.trim().toLowerCase())).sort((a,b)=>(a.display_order??0)-(b.display_order??0)||a.name.localeCompare(b.name)).map(c=><article className="pd-product-row" key={c.id}>
+              <div className="pd-thumb">{c.image_url?<img src={c.image_url} alt=""/>:<CategoryIcon category={c.name} size={38}/>}</div>
+              <div className="pd-product-info"><strong>{c.name} {c.is_featured&&<span className="pd-status pd-active">Featured</span>}</strong><span>{products.filter(p=>p.category_id===c.id).length} products · {subcategories.filter(sc=>sc.category_id===c.id).length} subcategories</span><small>{c.description||"/"+c.slug} · Order {c.display_order??0}</small></div>
+              <div className="pd-actions"><button onClick={()=>setSelectedCategoryId(c.id)}>Manage</button><button onClick={()=>{setEditingCategory(c);setCategoryDraft({name:c.name,description:c.description??"",image_url:c.image_url??"",display_order:String(c.display_order??0),is_featured:Boolean(c.is_featured)});window.scrollTo({top:0,behavior:"smooth"});}}>Edit</button><button onClick={()=>void setCategoryFlag(c,"is_featured",!c.is_featured)}>{c.is_featured?"Unfeature":"Feature"}</button><button onClick={()=>void setCategoryFlag(c,"is_active",c.is_active===false)}>{c.is_active===false?"Publish":"Hide"}</button><button className="pd-delete" onClick={()=>void deleteCategory(c)}>Delete</button></div>
+            </article>)}
+          </section>}
+        </>} : activeTab === "orders" ? <section className="pd-table-card" style={{marginTop:24}}>
           <div className="pd-table-head"><div><span className="pd-kicker">CUSTOMER PAYMENTS</span><h2>Orders & receipts</h2><p>Review submitted receipts before approving payment.</p></div><button className="pd-quiet" onClick={() => void loadOrders()} disabled={ordersLoading}>{ordersLoading ? "Loading…" : "↻ Refresh"}</button></div>
           {error && <div className="pd-alert pd-error" role="alert">{error}</div>}{notice && <div className="pd-alert pd-success">{notice}</div>}
           <div className="pd-toolbar"><select aria-label="Filter orders" value={orderFilter} onChange={e => setOrderFilter(e.target.value)}><option value="all">All orders</option><option value="pending">Awaiting payment</option><option value="verified">Verified</option><option value="rejected">Rejected</option></select><span style={{color:"#aeb7c4",fontSize:13}}>{orders.length} recent orders</span></div>
