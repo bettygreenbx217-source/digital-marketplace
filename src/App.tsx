@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
+import CategoryIcon from "./components/CategoryIcon";
 
 type Product = {
   id: string;
@@ -395,7 +396,7 @@ export default function App() {
               {visibleProducts.map((product) => (
                 <article className="product-card" key={product.id}>
                   <div className="product-card-top">
-                    <div className="product-icon">◇</div>
+                    <div className="product-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42} /></div>
                     <span className="product-tag">Available</span>
                   </div>
                   <span className="product-category">{product.category?.[0]?.name ?? "Digital product"}</span>
@@ -432,7 +433,7 @@ export default function App() {
         <div role="presentation" onClick={() => setSelectedProduct(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(5, 10, 20, .78)", display: "grid", placeItems: "center", padding: 18, overflowY: "auto" }}>
           <section role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" onClick={(event) => event.stopPropagation()} style={{ position: "relative", width: "min(100%, 520px)", maxHeight: "90vh", overflowY: "auto", background: "#111827", color: "#f8fafc", border: "1px solid rgba(255,255,255,.12)", borderRadius: 22, padding: 22, boxShadow: "0 24px 80px rgba(0,0,0,.45)" }}>
             <button onClick={() => setSelectedProduct(null)} aria-label="Close product details" style={{ position: "absolute", top: 14, right: 14, border: 0, borderRadius: 99, width: 36, height: 36, background: "#263244", color: "white", fontSize: 22, cursor: "pointer" }}>×</button>
-            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)", fontSize: 54, color: "#9dc4ff" }}>◇</div>}
+            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)" }}><CategoryIcon category={selectedProduct.category?.[0]?.name} productName={selectedProduct.name} size={76} /></div>}
             <span className="product-category">{selectedProduct.category?.[0]?.name ?? "Digital product"}</span>
             <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
             <strong style={{ display: "block", fontSize: 23, marginBottom: 14 }}>{money(Number(selectedProduct.price))}</strong>
