@@ -11,6 +11,8 @@ type Product = {
   image_url: string | null;
   price: number;
   category: { name: string }[] | null;
+  subcategory?: { name: string } | null;
+  subcategory_id?: string | null;
   status: "active" | "draft" | "archived";
 };
 
