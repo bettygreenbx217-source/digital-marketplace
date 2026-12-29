@@ -22,6 +22,8 @@ type Product = {
 type SubProduct = { id:string; product_id:string; name:string; description:string|null; image_url:string|null; price:number; stock_quantity:number|null; available_slots:number|null; status:"active"|"draft"|"archived" };
 type Category = { id: string; name: string; slug: string; description?: string | null; image_url?: string | null; display_order?: number; is_featured?: boolean };
 
+const hasAvailableStock = (stockQuantity: number | null, slots: number | null) => stockQuantity !== null ? stockQuantity > 0 : slots !== null ? slots > 0 : true;
+
 const money = (amount: number) =>
   new Intl.NumberFormat("en-NG", {
     style: "currency",
@@ -371,7 +373,12 @@ export default function App() {
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
               {(() => {
                 const categoryProducts = category === "All" ? products : products.filter((p) => p.category_id === categories.find((item) => item.name === category)?.id);
-                const inStockCount = categoryProducts.filter((p) => p.stock_quantity === null && p.slots_available === null || (p.stock_quantity ?? p.slots_available ?? 0) > 0).length;
+                const inStockCount = categoryProducts.filter((p) => {
+                  const services = subProducts.filter((service) => service.product_id === p.id);
+                  return services.length > 0
+                    ? services.some((service) => hasAvailableStock(service.stock_quantity, service.available_slots))
+                    : hasAvailableStock(p.stock_quantity, p.slots_available);
+                }).length;
                 const stockLabel = categoryProducts.length === 0 ? "No products" : inStockCount > 0 ? "In stock" : "Out of stock";
                 return <>
                   <span className="category-card-count">{categoryProducts.length} {categoryProducts.length === 1 ? "product" : "products"}</span>
@@ -417,7 +424,7 @@ export default function App() {
                 <article className="product-card" key={product.id}>
                   <div className="product-card-top">
                     <div className="product-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42} /></div>
-                    <span className="product-tag">{product.stock_quantity === null && product.slots_available === null ? "Available" : (product.stock_quantity ?? product.slots_available ?? 0) > 0 ? `${product.stock_quantity ?? product.slots_available} in stock` : "Out of stock"}</span>
+                    <span className="product-tag">{subProducts.some((service) => service.product_id === product.id) ? (subProducts.some((service) => service.product_id === product.id && hasAvailableStock(service.stock_quantity, service.available_slots)) ? "Services in stock" : "Out of stock") : (hasAvailableStock(product.stock_quantity, product.slots_available) ? (product.stock_quantity === null && product.slots_available === null ? "Available" : `${product.stock_quantity ?? product.slots_available} in stock`) : "Out of stock")}</span>
                   </div>
                   <span className="product-category">{product.category?.[0]?.name ?? "Digital product"}</span>
                   <h3>{product.name}</h3>
@@ -494,14 +501,14 @@ export default function App() {
             {subProducts.filter(s => s.product_id === selectedProduct.id).length > 0 ? <div style={{display:"grid",gap:10,marginTop:18}}>
               <h3 style={{margin:"4px 0",fontSize:16}}>Available services</h3>
               {subProducts.filter(s => s.product_id === selectedProduct.id).map(service => {
-                const unavailable = service.stock_quantity === 0 || service.available_slots === 0;
+                const unavailable = !hasAvailableStock(service.stock_quantity, service.available_slots);
                 return <article key={service.id} style={{display:"flex",gap:12,alignItems:"center",padding:12,border:"1px solid #ffffff1c",borderRadius:13,background:"#0b1422"}}>
                   {service.image_url ? <img src={service.image_url} alt="" style={{width:52,height:52,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedProduct.category?.[0]?.name} productName={service.name} size={48}/>}
                   <div style={{flex:1,minWidth:0}}><strong>{service.name}</strong><p style={{margin:"4px 0",fontSize:12,color:"#aeb7c4"}}>{service.description || "Available service"}</p><strong style={{color:"#c8ff91"}}>{money(Number(service.price))}</strong><p style={{margin:"3px 0 0",fontSize:10,color:"#91a0b4"}}>Stock: {service.stock_quantity ?? "Unlimited"} · Slots: {service.available_slots ?? "Unlimited"}</p></div>
                   <a aria-disabled={unavailable} href={unavailable ? undefined : "/checkout?product="+encodeURIComponent(selectedProduct.id)+"&service="+encodeURIComponent(service.id)} style={{padding:"9px 12px",borderRadius:9,background:unavailable?"#374151":"#b7f36b",color:unavailable?"#9ca3af":"#102039",fontSize:12,fontWeight:700,textDecoration:"none",pointerEvents:unavailable?"none":"auto"}}>{unavailable ? "Sold out" : "Buy"}</a>
                 </article>;
               })}
-            </div> : <div style={{marginTop:16}}><strong style={{fontSize:23}}>{money(Number(selectedProduct.price))}</strong><a href={"/checkout?product="+encodeURIComponent(selectedProduct.id)} style={{display:"flex",justifyContent:"center",marginTop:14,padding:13,borderRadius:12,background:"#b7f36b",color:"#102039",fontWeight:700,textDecoration:"none"}}>Continue to checkout</a></div>}
+            </div> : <div style={{marginTop:16}}><strong style={{fontSize:23}}>{money(Number(selectedProduct.price))}</strong><a aria-disabled={!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)} href={!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available) ? undefined : "/checkout?product="+encodeURIComponent(selectedProduct.id)} style={{display:"flex",justifyContent:"center",marginTop:14,padding:13,borderRadius:12,background:!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)?"#374151":"#b7f36b",color:!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)?"#9ca3af":"#102039",fontWeight:700,textDecoration:"none",pointerEvents:!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)?"none":"auto"}}>{hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available) ? "Continue to checkout" : "Sold out"}</a></div>}
             <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 10, padding: "13px 16px", border: "1px solid #ffffff20", borderRadius: 12, background: "transparent", color: "#cbd5e1", fontWeight: 600, cursor: "pointer" }}>Continue browsing</button>
           </section>
         </div>
