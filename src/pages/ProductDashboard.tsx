@@ -5,6 +5,7 @@ type TelegramWebApp = { initData?: string };
 declare global { interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
 const ADMIN_API = "https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api";
 async function adminRequest(action: string, extra: Record<string, unknown> = {}) {
+  if (sessionStorage.getItem("pm_admin_unlocked") !== "1") throw new Error("Unlock the admin dashboard first.");
   const initData = window.Telegram?.WebApp?.initData ?? "";
   if (!initData) throw new Error("Open this dashboard from the ShopNigeria_bot Telegram button.");
   const response = await fetch(ADMIN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action, ...extra }) });
