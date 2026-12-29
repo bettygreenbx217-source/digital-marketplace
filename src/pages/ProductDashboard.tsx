@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import CategoryIcon from "../components/CategoryIcon";
 
-type TelegramWebApp = { initData?: string };
-declare global { interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
+declare global { interface TelegramWebApp { initData?: string; openTelegramLink?: (url: string) => void } interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
 const ADMIN_API = "https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api";
 async function adminRequest(action: string, extra: Record<string, unknown> = {}) {
   if (sessionStorage.getItem("pm_admin_unlocked") !== "1") throw new Error("Unlock the admin dashboard first.");
