@@ -5,6 +5,7 @@ type Product = {
   id: string;
   name: string;
   description: string | null;
+  image_url: string | null;
   price: number;
   category: { name: string }[] | null;
   status: "active";
@@ -27,6 +28,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState("Home");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     const webApp = (window as Window & {
@@ -51,7 +53,7 @@ export default function App() {
           .order("name"),
         supabase
           .from("products")
-          .select("id,name,description,price,category:categories(name),status")
+          .select("id,name,description,image_url,price,category:categories(name),status")
           .eq("status", "active")
           .order("created_at", { ascending: false }),
       ]);
@@ -183,8 +185,8 @@ export default function App() {
                     <strong>{money(Number(product.price))}</strong>
                     <button
                       className="arrow-button"
-                      aria-label={`View ${product.name}`}
-                      onClick={() => window.alert("Product enquiries and secure checkout will be added next.")}
+                      aria-label={"View " + product.name}
+                      onClick={() => setSelectedProduct(product)}
                     >↗</button>
                   </div>
                 </article>
@@ -204,6 +206,22 @@ export default function App() {
           </>
         )}
       </section>
+
+
+      {selectedProduct && (
+        <div role="presentation" onClick={() => setSelectedProduct(null)} style={{ position: "fixed", inset: 0, zIndex: 1000, background: "rgba(5, 10, 20, .78)", display: "grid", placeItems: "center", padding: 18, overflowY: "auto" }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="product-dialog-title" onClick={(event) => event.stopPropagation()} style={{ position: "relative", width: "min(100%, 520px)", maxHeight: "90vh", overflowY: "auto", background: "#111827", color: "#f8fafc", border: "1px solid rgba(255,255,255,.12)", borderRadius: 22, padding: 22, boxShadow: "0 24px 80px rgba(0,0,0,.45)" }}>
+            <button onClick={() => setSelectedProduct(null)} aria-label="Close product details" style={{ position: "absolute", top: 14, right: 14, border: 0, borderRadius: 99, width: 36, height: 36, background: "#263244", color: "white", fontSize: 22, cursor: "pointer" }}>×</button>
+            {selectedProduct.image_url ? <img src={selectedProduct.image_url} alt={selectedProduct.name} style={{ width: "100%", maxHeight: 230, objectFit: "cover", borderRadius: 14, marginBottom: 18 }} /> : <div aria-hidden="true" style={{ height: 150, borderRadius: 14, marginBottom: 18, display: "grid", placeItems: "center", background: "linear-gradient(135deg,#263b58,#182536)", fontSize: 54, color: "#9dc4ff" }}>◇</div>}
+            <span className="product-category">{selectedProduct.category?.[0]?.name ?? "Digital product"}</span>
+            <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
+            <strong style={{ display: "block", fontSize: 23, marginBottom: 14 }}>{money(Number(selectedProduct.price))}</strong>
+            <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Contact the PlugMarket team for more information about this product."}</p>
+            <div style={{ marginTop: 22, padding: 14, borderRadius: 12, background: "#1e293b", color: "#cbd5e1", fontSize: 13, lineHeight: 1.6 }}>Secure checkout is being prepared. Payment is not yet enabled.</div>
+            <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 18, padding: "13px 16px", border: 0, borderRadius: 12, background: "#a5c8ff", color: "#102039", fontWeight: 700, cursor: "pointer" }}>Continue browsing</button>
+          </section>
+        </div>
+      )}
 
       <section className="seller-banner">
         <div><span className="eyebrow">GROW WITH US</span><h2>Have a service to offer?</h2><p>Seller onboarding will open after verification is ready.</p></div>
