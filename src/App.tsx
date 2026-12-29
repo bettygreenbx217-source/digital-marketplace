@@ -6,7 +6,7 @@ type Product = {
   name: string;
   description: string | null;
   price: number;
-  category: { name: string } | null;
+  category: { name: string }[] | null;
   status: "active";
 };
 
@@ -83,7 +83,7 @@ export default function App() {
   const visibleProducts = useMemo(() => {
     const query = search.trim().toLowerCase();
     return products.filter((product) => {
-      const productCategory = product.category?.name ?? "Other";
+      const productCategory = product.category?.[0]?.name ?? "Other";
       const matchesCategory =
         activeCategory === "All" || productCategory === activeCategory;
       const matchesSearch =
@@ -176,7 +176,7 @@ export default function App() {
                     <div className="product-icon">◇</div>
                     <span className="product-tag">Available</span>
                   </div>
-                  <span className="product-category">{product.category?.name ?? "Digital product"}</span>
+                  <span className="product-category">{product.category?.[0]?.name ?? "Digital product"}</span>
                   <h3>{product.name}</h3>
                   <p>{product.description || "More information coming soon."}</p>
                   <div className="product-card-bottom">
