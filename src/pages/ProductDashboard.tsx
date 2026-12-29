@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
+import CategoryIcon from "../components/CategoryIcon";
 
 type Category = { id: string; name: string; slug: string };
 type Product = {
@@ -205,7 +206,7 @@ export default function ProductDashboard() {
               <div className="pd-product-list">
                 {visibleProducts.map(product => (
                   <article className="pd-product-row" key={product.id}>
-                    <div className="pd-thumb">{product.image_url ? <img src={product.image_url} alt="" /> : <span>◇</span>}</div>
+                    <div className="pd-thumb">{product.image_url ? <img src={product.image_url} alt="" /> : <CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={44} />}</div>
                     <div className="pd-product-info"><strong>{product.name}</strong><span>{product.category?.[0]?.name ?? "Uncategorised"} · {money(Number(product.price))}</span><small>{product.stock_quantity === null ? "Unlimited stock" : product.stock_quantity + " in stock"}</small></div>
                     <span className={"pd-status pd-" + product.status}>{product.status}</span>
                     <div className="pd-actions"><button onClick={() => startEdit(product)}>Edit</button><select aria-label={"Change status for " + product.name} value={product.status} disabled={busy} onChange={e => void changeStatus(product,e.target.value as Product["status"])}><option value="active">Published</option><option value="draft">Draft</option><option value="archived">Archived</option></select><button className="pd-delete" onClick={() => void removeProduct(product)}>Delete</button></div>
