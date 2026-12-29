@@ -43,6 +43,7 @@ export default function App() {
   const [checkoutName, setCheckoutName] = useState("");
   const [checkoutEmail, setCheckoutEmail] = useState("");
   const [checkoutPhone, setCheckoutPhone] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"manual_bank_transfer" | "usdt_bep20">("manual_bank_transfer");
   const [paymentReference, setPaymentReference] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
@@ -220,7 +221,7 @@ export default function App() {
       for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
       const result = await supabase.functions.invoke("submit-order", { body: {
         product_id: checkoutProduct.id, customer_name: checkoutName, customer_email: checkoutEmail,
-        customer_phone: checkoutPhone, payment_reference: paymentReference,
+        customer_phone: checkoutPhone, payment_method: paymentMethod, payment_reference: paymentReference,
         receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary)
       }});
       if (result.error) throw result.error;
@@ -261,13 +262,25 @@ export default function App() {
               </div>
 
               {!submittedOrder ? <form onSubmit={handleCheckoutSubmit} style={{ display: "grid", gap: 13, marginTop: 22 }}>
-                <div style={{ padding: 16, borderRadius: 12, border: "1px solid #b7f36b40", background: "#b7f36b0d" }}>
-                  <span className="eyebrow">MANUAL BANK TRANSFER</span>
-                  <p style={{ margin: "10px 0 5px", color: "#aeb7c4", fontSize: 12 }}>Transfer the exact amount to:</p>
+                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Payment method
+                  <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as "manual_bank_transfer" | "usdt_bep20")} style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }}>
+                    <option value="manual_bank_transfer">PalmPay bank transfer (NGN)</option>
+                    <option value="usdt_bep20">USDT (BEP20)</option>
+                  </select>
+                </label>
+                {paymentMethod === "manual_bank_transfer" ? <div style={{ padding: 16, borderRadius: 12, border: "1px solid #b7f36b40", background: "#b7f36b0d" }}>
+                  <span className="eyebrow">PALMPAY TRANSFER</span>
+                  <p style={{ margin: "10px 0 5px", color: "#aeb7c4", fontSize: 12 }}>Transfer the exact NGN amount to:</p>
                   <strong style={{ display: "block", fontSize: 16 }}>PalmPay · 8074146975</strong>
                   <strong style={{ display: "block", marginTop: 4, color: "#c8ff91" }}>Better Friday</strong>
                   <p style={{ margin: "9px 0 0", color: "#aeb7c4", fontSize: 11 }}>Upload your transfer receipt. Your order stays pending until payment is verified.</p>
-                </div>
+                </div> : <div style={{ padding: 16, borderRadius: 12, border: "1px solid #f0b84b55", background: "#f0b84b0d" }}>
+                  <span className="eyebrow">USDT · BNB SMART CHAIN (BEP20)</span>
+                  <p style={{ margin: "10px 0 5px", color: "#aeb7c4", fontSize: 12 }}>USDT receiving address:</p>
+                  <strong style={{ display: "block", overflowWrap: "anywhere", fontSize: 14, color: "#f6d28b" }}>0x596375c6D2061eaB0c8B3cDD466e03f98E1a2DB3</strong>
+                  <button type="button" onClick={() => navigator.clipboard?.writeText("0x596375c6D2061eaB0c8B3cDD466e03f98E1a2DB3")} style={{ marginTop: 10, padding: "8px 12px", borderRadius: 8, border: "1px solid #f0b84b66", background: "transparent", color: "#f6d28b" }}>Copy wallet address</button>
+                  <p style={{ margin: "10px 0 0", color: "#ffcf8a", fontSize: 11, lineHeight: 1.6 }}>Send USDT on BEP20 only. Do not use ERC20 or TRC20. Confirm the exact USDT amount for this NGN order with PlugMarket support before transferring. Your order remains pending until the transaction is verified.</p>
+                </div>}
                 <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Full name
                   <input required value={checkoutName} onChange={(e) => setCheckoutName(e.target.value)} autoComplete="name" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
                 </label>
@@ -277,7 +290,7 @@ export default function App() {
                 <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Phone number
                   <input required type="tel" value={checkoutPhone} onChange={(e) => setCheckoutPhone(e.target.value)} autoComplete="tel" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
                 </label>
-                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Transfer reference (optional)
+                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>{paymentMethod === "usdt_bep20" ? "USDT transaction hash" : "Transfer reference"} (optional)
                   <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder="PalmPay transaction reference" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
                 </label>
                 <label style={{ display: "grid", gap: 7, color: "#aeb7c4", fontSize: 12 }}>Payment receipt
