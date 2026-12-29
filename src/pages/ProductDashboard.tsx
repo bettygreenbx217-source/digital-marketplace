@@ -8,10 +8,10 @@ async function adminRequest(action: string, extra: Record<string, unknown> = {})
   const webApp = window.Telegram?.WebApp;
   webApp?.ready?.();
   webApp?.expand?.();
-  let initData = webApp?.initData ?? "";
+  let initData = webApp?.initData || sessionStorage.getItem("pm_telegram_init_data") || "";
   for (let attempt = 0; !initData && attempt < 20; attempt++) {
     await new Promise(resolve => setTimeout(resolve, 100));
-    initData = window.Telegram?.WebApp?.initData ?? "";
+    initData = window.Telegram?.WebApp?.initData || sessionStorage.getItem("pm_telegram_init_data") || "";
   }
   if (!initData) throw new Error("Telegram did not provide launch verification. Close this Mini App, return to @ShopNigeria_bot, and tap Open Admin Dashboard again.");
   const response = await fetch(ADMIN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action, ...extra }) });
