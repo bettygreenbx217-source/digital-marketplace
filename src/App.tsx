@@ -40,6 +40,14 @@ export default function App() {
   const [adminMessage, setAdminMessage] = useState("");
   const [adminBusy, setAdminBusy] = useState(false);
   const [newProduct, setNewProduct] = useState({ name: "", description: "", price: "", category_id: "", image_url: "", stock_quantity: "" });
+  const [checkoutName, setCheckoutName] = useState("");
+  const [checkoutEmail, setCheckoutEmail] = useState("");
+  const [checkoutPhone, setCheckoutPhone] = useState("");
+  const [paymentReference, setPaymentReference] = useState("");
+  const [receiptFile, setReceiptFile] = useState<File | null>(null);
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [checkoutMessage, setCheckoutMessage] = useState("");
+  const [submittedOrder, setSubmittedOrder] = useState("");
 
   useEffect(() => {
     const webApp = (window as Window & {
@@ -199,6 +207,31 @@ export default function App() {
     });
   }, [products, activeCategory, search]);
 
+
+  async function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!checkoutProduct || !receiptFile) { setCheckoutMessage("Please attach your transfer receipt."); return; }
+    if (receiptFile.size > 5 * 1024 * 1024) { setCheckoutMessage("Receipt must be smaller than 5 MB."); return; }
+    setCheckoutBusy(true);
+    setCheckoutMessage("");
+    try {
+      const bytes = new Uint8Array(await receiptFile.arrayBuffer());
+      let binary = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      const result = await supabase.functions.invoke("submit-order", { body: {
+        product_id: checkoutProduct.id, customer_name: checkoutName, customer_email: checkoutEmail,
+        customer_phone: checkoutPhone, payment_reference: paymentReference,
+        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary)
+      }});
+      if (result.error) throw result.error;
+      if (!result.data?.success) throw new Error(result.data?.error || "Order submission failed.");
+      setSubmittedOrder(result.data.order_number);
+      setCheckoutMessage("Your order and receipt have been submitted. Payment is awaiting manual verification.");
+    } catch (error) {
+      setCheckoutMessage(error instanceof Error ? error.message : "Could not submit your order. Please try again.");
+    } finally { setCheckoutBusy(false); }
+  }
+
   if (isCheckoutRoute) {
     return (
       <main className="app-shell" style={{ minHeight: "100vh", paddingBottom: 40 }}>
@@ -226,9 +259,39 @@ export default function App() {
                 <span style={{ color: "#aeb7c4" }}>Total</span>
                 <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutProduct.price))}</strong>
               </div>
-              <div style={{ marginTop: 20, padding: 15, borderRadius: 10, background: "#b7f36b14", color: "#d5e8c2", fontSize: 13, lineHeight: 1.7 }}>
-                Your selected product is now opening in PlugMarket checkout. Online payment has not been connected yet, so no payment will be collected on this page.
-              </div>
+
+              {!submittedOrder ? <form onSubmit={handleCheckoutSubmit} style={{ display: "grid", gap: 13, marginTop: 22 }}>
+                <div style={{ padding: 16, borderRadius: 12, border: "1px solid #b7f36b40", background: "#b7f36b0d" }}>
+                  <span className="eyebrow">MANUAL BANK TRANSFER</span>
+                  <p style={{ margin: "10px 0 5px", color: "#aeb7c4", fontSize: 12 }}>Transfer the exact amount to:</p>
+                  <strong style={{ display: "block", fontSize: 16 }}>PalmPay · 8074146975</strong>
+                  <strong style={{ display: "block", marginTop: 4, color: "#c8ff91" }}>Better Friday</strong>
+                  <p style={{ margin: "9px 0 0", color: "#aeb7c4", fontSize: 11 }}>Upload your transfer receipt. Your order stays pending until payment is verified.</p>
+                </div>
+                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Full name
+                  <input required value={checkoutName} onChange={(e) => setCheckoutName(e.target.value)} autoComplete="name" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
+                </label>
+                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Email (optional)
+                  <input type="email" value={checkoutEmail} onChange={(e) => setCheckoutEmail(e.target.value)} autoComplete="email" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
+                </label>
+                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Phone number
+                  <input required type="tel" value={checkoutPhone} onChange={(e) => setCheckoutPhone(e.target.value)} autoComplete="tel" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
+                </label>
+                <label style={{ display: "grid", gap: 6, color: "#aeb7c4", fontSize: 12 }}>Transfer reference (optional)
+                  <input value={paymentReference} onChange={(e) => setPaymentReference(e.target.value)} placeholder="PalmPay transaction reference" style={{ padding: 12, borderRadius: 8, border: "1px solid #ffffff25", background: "#0b111a", color: "white" }} />
+                </label>
+                <label style={{ display: "grid", gap: 7, color: "#aeb7c4", fontSize: 12 }}>Payment receipt
+                  <span style={{ color: "#7f8b9b", fontSize: 10 }}>JPG, PNG, WEBP or PDF · maximum 5 MB</span>
+                  <input required type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => setReceiptFile(e.target.files?.[0] ?? null)} style={{ width: "100%", padding: 10, borderRadius: 8, border: "1px dashed #ffffff35", background: "#0b111a", color: "#d8e0ea", fontSize: 11 }} />
+                  {receiptFile && <span style={{ color: "#c8ff91", fontSize: 11 }}>Selected: {receiptFile.name}</span>}
+                </label>
+                <button type="submit" disabled={checkoutBusy} style={{ padding: 14, border: 0, borderRadius: 10, background: "#b7f36b", color: "#11170c", fontWeight: 700, opacity: checkoutBusy ? .65 : 1 }}>{checkoutBusy ? "Submitting order…" : "Submit order and receipt"}</button>
+                {checkoutMessage && <p role="status" style={{ margin: 0, color: checkoutMessage.includes("submitted") ? "#c8ff91" : "#ffb4b4", fontSize: 12, lineHeight: 1.6 }}>{checkoutMessage}</p>}
+              </form> : <div style={{ marginTop: 22, padding: 18, borderRadius: 12, background: "#b7f36b14", color: "#d5e8c2", lineHeight: 1.7 }}>
+                <strong style={{ display: "block", fontSize: 17, color: "#c8ff91" }}>Order submitted</strong>
+                <p style={{ margin: "8px 0" }}>Order number: <strong>{submittedOrder}</strong></p>
+                Your receipt has been received. We will verify the transfer before processing your order.
+              </div>}
               <a className="hero-link" href="/" style={{ marginTop: 20 }}>Back to marketplace</a>
             </div>}
         </section>
@@ -361,8 +424,8 @@ export default function App() {
             <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
             <strong style={{ display: "block", fontSize: 23, marginBottom: 14 }}>{money(Number(selectedProduct.price))}</strong>
             <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Contact the PlugMarket team for more information about this product."}</p>
-            <div style={{ marginTop: 22, padding: 14, borderRadius: 12, background: "#1e293b", color: "#cbd5e1", fontSize: 13, lineHeight: 1.6 }}>Secure checkout is being prepared. Payment is not yet enabled.</div>
-            <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 18, padding: "13px 16px", border: 0, borderRadius: 12, background: "#a5c8ff", color: "#102039", fontWeight: 700, cursor: "pointer" }}>Continue browsing</button>
+            <a href={"/checkout?product=" + encodeURIComponent(selectedProduct.id)} style={{ display: "block", width: "100%", marginTop: 18, padding: "13px 16px", borderRadius: 12, background: "#b7f36b", color: "#102039", fontWeight: 700, textAlign: "center", textDecoration: "none" }}>Continue to checkout</a>
+            <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 10, padding: "13px 16px", border: "1px solid #ffffff20", borderRadius: 12, background: "transparent", color: "#cbd5e1", fontWeight: 600, cursor: "pointer" }}>Continue browsing</button>
           </section>
         </div>
       )}
