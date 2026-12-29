@@ -10,6 +10,8 @@ type Product = {
   description: string | null;
   image_url: string | null;
   price: number;
+  stock_quantity: number | null;
+  slots_available: number | null;
   category: { name: string }[] | null;
   subcategory?: { name: string }[] | null;
   subcategory_id?: string | null;
@@ -76,7 +78,7 @@ export default function App() {
 
       const [categoryResult, productResult, serviceResult] = await Promise.all([
         supabase.from("categories").select("id,name,slug,description,image_url,display_order,is_featured").eq("is_active", true).order("display_order").order("name"),
-        supabase.from("products").select("id,name,description,image_url,price,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
+        supabase.from("products").select("id,name,description,image_url,price,stock_quantity,slots_available,category:categories(name),subcategory:subcategories(name),subcategory_id,status").eq("status", "active").order("created_at", { ascending: false }),
         supabase.from("sub_products").select("id,product_id,name,description,image_url,price,stock_quantity,available_slots,status").eq("status", "active").order("created_at", { ascending: false }),
       ]);
 
@@ -386,7 +388,7 @@ export default function App() {
                 <article className="product-card" key={product.id}>
                   <div className="product-card-top">
                     <div className="product-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42} /></div>
-                    <span className="product-tag">Available</span>
+                    <span className="product-tag">{product.stock_quantity === null && product.slots_available === null ? "Available" : (product.stock_quantity ?? product.slots_available ?? 0) > 0 ? `${product.stock_quantity ?? product.slots_available} in stock` : "Out of stock"}</span>
                   </div>
                   <span className="product-category">{product.category?.[0]?.name ?? "Digital product"}</span>
                   <h3>{product.name}</h3>
@@ -436,14 +438,15 @@ export default function App() {
                 {services.length ? <div style={{display:"grid",gap:10,marginTop:16}}>
                   <strong style={{fontSize:13,color:"#c8ff91"}}>{services.length} available options</strong>
                   {services.map(service => {
-                    const unavailable = service.stock_quantity === 0 || service.available_slots === 0;
+                    const remaining = service.stock_quantity ?? service.available_slots;
+                    const unavailable = remaining === 0;
                     return <div key={service.id} style={{display:"flex",alignItems:"center",gap:12,padding:12,border:"1px solid #ffffff18",borderRadius:12,background:"#0b1422"}}>
                       {service.image_url ? <img src={service.image_url} alt="" style={{width:48,height:48,objectFit:"cover",borderRadius:9}}/> : <CategoryIcon category={selectedCategory.name} productName={service.name} size={42}/>}
-                      <div style={{flex:1,minWidth:0}}><strong style={{fontSize:13}}>{service.name}</strong><p style={{fontSize:11,margin:"4px 0",color:"#aeb7c4"}}>{service.description || "Digital service"}</p><strong style={{fontSize:13,color:"#c8ff91"}}>{money(Number(service.price))}</strong></div>
+                      <div style={{flex:1,minWidth:0}}><strong style={{fontSize:13}}>{service.name}</strong><p style={{fontSize:11,margin:"4px 0",color:"#aeb7c4"}}>{service.description || "Digital service"}</p><strong style={{fontSize:13,color:"#c8ff91"}}>{money(Number(service.price))}</strong><small style={{display:"block",fontSize:10,marginTop:4,color:remaining===0?"#ff8b8b":"#aeb7c4"}}>{remaining === null ? "Unlimited stock" : remaining === 0 ? "Out of stock" : `${remaining} in stock`}</small></div>
                       <a href={unavailable ? undefined : "/checkout?product="+encodeURIComponent(product.id)+"&service="+encodeURIComponent(service.id)} aria-disabled={unavailable} style={{padding:"9px 12px",borderRadius:9,background:unavailable?"#374151":"#b7f36b",color:unavailable?"#9ca3af":"#102039",fontSize:12,fontWeight:700,textDecoration:"none",pointerEvents:unavailable?"none":"auto"}}>{unavailable ? "Sold out" : "Buy"}</a>
                     </div>;
                   })}
-                </div> : <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginTop:16,borderTop:"1px solid #ffffff18",paddingTop:14}}><strong>{money(Number(product.price))}</strong><a href={"/checkout?product="+encodeURIComponent(product.id)} style={{padding:"10px 16px",borderRadius:9,background:"#b7f36b",color:"#102039",fontWeight:700,textDecoration:"none"}}>Buy now</a></div>}
+                </div> : <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,marginTop:16,borderTop:"1px solid #ffffff18",paddingTop:14}}><div><strong>{money(Number(product.price))}</strong><small style={{display:"block",fontSize:11,marginTop:5,color:(product.stock_quantity ?? product.slots_available)===0?"#ff8b8b":"#aeb7c4"}}>{product.stock_quantity === null && product.slots_available === null ? "Unlimited stock" : (product.stock_quantity ?? product.slots_available) === 0 ? "Out of stock" : `${product.stock_quantity ?? product.slots_available} in stock`}</small></div><a aria-disabled={(product.stock_quantity ?? product.slots_available)===0} href={(product.stock_quantity ?? product.slots_available)===0 ? undefined : "/checkout?product="+encodeURIComponent(product.id)} style={{padding:"10px 16px",borderRadius:9,background:(product.stock_quantity ?? product.slots_available)===0?"#374151":"#b7f36b",color:(product.stock_quantity ?? product.slots_available)===0?"#9ca3af":"#102039",fontWeight:700,textDecoration:"none",pointerEvents:(product.stock_quantity ?? product.slots_available)===0?"none":"auto"}}>{(product.stock_quantity ?? product.slots_available)===0 ? "Sold out" : "Buy now"}</a></div>}
               </article>;
             })}
             {products.filter(p => p.category?.[0]?.name === selectedCategory.name).length === 0 && <div className="empty-state"><h3>No products in this category yet</h3><p>New listings will appear here when published.</p></div>}
