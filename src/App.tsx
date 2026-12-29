@@ -369,7 +369,18 @@ export default function App() {
                 {category === "All" ? <span className="all-category-mark">✦</span> : categories.find(item => item.name === category)?.image_url ? <img src={categories.find(item => item.name === category)?.image_url ?? ""} alt="" style={{width:66,height:66,objectFit:"cover",borderRadius:16}} /> : <CategoryIcon category={category} size={48} />}
               </span>
               <span className="category-card-name">{category === "All" ? "All categories" : category}</span>
-              <span className="category-card-count">{category === "All" ? products.length + " products" : products.filter((p) => p.category_id === categories.find((item) => item.name === category)?.id).length + " products"}</span>
+              {(() => {
+                const categoryProducts = category === "All" ? products : products.filter((p) => p.category_id === categories.find((item) => item.name === category)?.id);
+                const inStockCount = categoryProducts.filter((p) => p.stock_quantity === null && p.slots_available === null || (p.stock_quantity ?? p.slots_available ?? 0) > 0).length;
+                const stockLabel = categoryProducts.length === 0 ? "No products" : inStockCount > 0 ? "In stock" : "Out of stock";
+                return <>
+                  <span className="category-card-count">{categoryProducts.length} {categoryProducts.length === 1 ? "product" : "products"}</span>
+                  <span className="category-card-stock" style={{display:"inline-flex",alignItems:"center",gap:5,fontSize:10,fontWeight:700,color:categoryProducts.length === 0 ? "#91a0b4" : inStockCount > 0 ? "#b7f36b" : "#ff8b8b"}}>
+                    <span style={{width:6,height:6,borderRadius:"50%",background:categoryProducts.length === 0 ? "#91a0b4" : inStockCount > 0 ? "#b7f36b" : "#ff8b8b"}} />
+                    {stockLabel}
+                  </span>
+                </>;
+              })()}
               {category !== "All" && categories.find(item => item.name === category)?.is_featured && <span className="category-featured-label">Featured</span>}
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
