@@ -749,7 +749,7 @@ export default function App() {
         <div className="admin-overlay" onClick={() => setCustomerProfileOpen(false)}>
           <section className="customer-account-panel" role="dialog" aria-modal="true" aria-label="Customer account" onClick={(event) => event.stopPropagation()}>
             <div className="admin-panel-head">
-              <div><span className="eyebrow">PLUGMARKET CUSTOMER</span><h2>{sessionUser ? "My account" : customerAuthMode === "signup" ? "Create your account" : "Welcome back"}</h2></div>
+              <div><span className="eyebrow">PLUGMARKET CUSTOMER</span><h2>My Telegram account</h2></div>
               <button className="admin-close" onClick={() => setCustomerProfileOpen(false)} aria-label="Close">×</button>
             </div>
             {telegramCustomerId ? (
