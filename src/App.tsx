@@ -620,10 +620,10 @@ export default function App() {
       </header>
 
       {!selectedCategory && <>
-      <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={relationName(product.category)} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
+      <section className="featured-section" aria-label="Featured products"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={relationName(product.category)} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover products you can buy or resell through Plug Market.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
-          <div><span className="eyebrow">{t("THE MARKETPLACE")}</span><h2>Categories. <span className="muted-heading">{t("Get straight to it.")}</span></h2></div>
+          <div><span className="eyebrow">SHOP & RESELL</span><h2>Find products. <span className="muted-heading">Build your sales.</span></h2></div>
           <span className="result-count">{loading ? "Loading…" : `${visibleProducts.length} items`}</span>
         </div>
 
@@ -875,38 +875,15 @@ export default function App() {
         </div>
       )}
 
-      <section className="growth-section" aria-labelledby="growth-title">
-        <div className="growth-heading"><span className="eyebrow">GROW WITH US</span><h2 id="growth-title">Build something bigger with PlugMarket.</h2><p>Whether you sell, refer customers or help businesses grow, there is a place for you here.</p></div>
-        <div className="growth-grid">
-          {([
-            ["seller","Sell on PlugMarket","List your digital products and services and manage customer orders.","▣"],
-            ["affiliate","Earn with PlugMarket","Refer customers and earn commissions on qualifying sales.","↗"],
-            ["partner","Become a Partner","Work with us to bring useful products and services to more people.","◇"],
-            ["advertiser","Advertise with Us","Promote your brand, store or offers to the PlugMarket audience.","◉"],
-            ["logistics","Join as a Logistics Partner","Help sellers deliver orders and support customers.","⌁"]
-          ] as const).map(([type,title,description,icon]) => <button className="growth-card" key={type} type="button" onClick={() => { setGrowthType(type); setGrowthMessage(""); }}>
-            <span className="growth-card-icon">{icon}</span><span className="growth-card-copy"><strong>{title}</strong><small>{description}</small><em>Apply now ↗</em></span>
-          </button>)}
+      <section className="seller-banner reseller-first-banner" aria-label="Become a Plug Market reseller">
+        <div>
+          <span className="eyebrow">PLUG MARKET RESELLER NETWORK</span>
+          <h2>Start selling without holding stock.</h2>
+          <p>Choose products, share your personal links, earn fixed commissions and track every sale from your reseller dashboard.</p>
+          <a className="hero-link" href="/reseller">Become a reseller <span aria-hidden="true">↗</span></a>
         </div>
+        <span className="seller-arrow" aria-hidden="true">↗</span>
       </section>
-
-      {growthType && <div className="admin-overlay growth-overlay" onClick={() => setGrowthType(null)}>
-        <section className="growth-modal" role="dialog" aria-modal="true" aria-labelledby="growth-form-title" onClick={(event) => event.stopPropagation()}>
-          <div className="admin-panel-head"><div><span className="eyebrow">GROW WITH PLUGMARKET</span><h2 id="growth-form-title">{({seller:"Seller application",affiliate:"Affiliate application",partner:"Partnership application",advertiser:"Advertising enquiry",logistics:"Logistics partner application"} as const)[growthType]}</h2></div><button className="admin-close" onClick={() => setGrowthType(null)} aria-label="Close">×</button></div>
-          <p className="growth-form-intro">Tell us a little about yourself. Applications are reviewed by the PlugMarket team before any account or partnership is activated.</p>
-          <a className="growth-dashboard-preview-link" href={"/grow/" + growthType}>Preview the dedicated dashboard for this program ↗</a>
-          <form className="admin-form" onSubmit={submitGrowthApplication}>
-            <label>Full name<input required minLength={2} maxLength={100} value={growthForm.full_name} onChange={e => setGrowthForm({...growthForm,full_name:e.target.value})} autoComplete="name"/></label>
-            <label>Business or brand name <span>(optional)</span><input maxLength={120} value={growthForm.business_name} onChange={e => setGrowthForm({...growthForm,business_name:e.target.value})}/></label>
-            <label>Email address <span>(optional)</span><input type="email" maxLength={254} value={growthForm.email} onChange={e => setGrowthForm({...growthForm,email:e.target.value})} autoComplete="email"/></label>
-            <label>Phone / WhatsApp number<input required minLength={6} maxLength={30} value={growthForm.phone} onChange={e => setGrowthForm({...growthForm,phone:e.target.value})} autoComplete="tel"/></label>
-            <label>Website or social profile <span>(optional)</span><input type="url" maxLength={500} placeholder="https://" value={growthForm.website} onChange={e => setGrowthForm({...growthForm,website:e.target.value})}/></label>
-            <label>{growthType === "seller" ? "What products or services do you want to sell?" : growthType === "affiliate" ? "How do you plan to refer customers?" : growthType === "advertiser" ? "What would you like to promote?" : growthType === "logistics" ? "Which locations and delivery services do you cover?" : "Tell us about the partnership you have in mind."}<textarea required minLength={10} maxLength={2000} rows={4} value={growthForm.details} onChange={e => setGrowthForm({...growthForm,details:e.target.value})}/></label>
-            <button className="admin-primary" disabled={growthBusy}>{growthBusy ? "Submitting…" : "Submit application"}</button>
-            {growthMessage && <p className="growth-message" role="status">{growthMessage}</p>}
-          </form>
-        </section>
-      </div>}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {["Home", "Catalog", "Search", "Favorites", "Profile"].map((tab) => (
