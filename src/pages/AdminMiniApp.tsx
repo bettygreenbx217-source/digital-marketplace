@@ -9,6 +9,7 @@ const cards = [
   { icon: "🧾", title: "Orders", detail: "Review recent customer orders", href: "#pm-order-management", tone: "amber" },
   { icon: "📊", title: "Stock", detail: "Manage product quantities", href: "/dashboard/products", tone: "cyan" },
   { icon: "🎟️", title: "Slots", detail: "Manage available service slots", href: "/dashboard/products", tone: "pink" },
+  { icon: "🤝", title: "Resellers", detail: "Approve resellers and manage commissions", href: "#pm-reseller-management", tone: "lime" },
 ];
 
 
@@ -139,6 +140,41 @@ function OrderManagement() {
   </section>;
 }
 
+
+type ResellerApplication={id:string;user_id:string|null;full_name:string;business_name:string|null;email:string|null;phone:string;details:string;status:string;created_at:string};
+type ResellerProduct={id:string;name:string;price:number|string;status:string};
+type ResellerProductSetting={product_id:string;commission_ngn:number|string;is_available:boolean};
+type ResellerPayout={id:string;reseller_id:string;amount_ngn:number|string;bank_name:string;account_name:string;account_number:string;status:string;created_at:string};
+function ResellerManagement(){
+ const [applications,setApplications]=useState<ResellerApplication[]>([]);
+ const [products,setProducts]=useState<ResellerProduct[]>([]);
+ const [settings,setSettings]=useState<ResellerProductSetting[]>([]);
+ const [payouts,setPayouts]=useState<ResellerPayout[]>([]);
+ const [amounts,setAmounts]=useState<Record<string,string>>({});
+ const [enabled,setEnabled]=useState<Record<string,boolean>>({});
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState("");
+ async function request(action:string,extra:Record<string,unknown>={}){
+  const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
+  if(!initData)throw new Error("Open this dashboard inside ShopNigeria_bot to manage reseller accounts.");
+  const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/reseller-program-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Reseller request failed.");return result.data;
+ }
+ async function load(){setBusy(true);setError("");try{const data=await request("resellers_load");setApplications(data.applications||[]);setProducts(data.products||[]);setSettings(data.resellerProducts||[]);setPayouts(data.payouts||[]);setUpdated(new Date().toLocaleTimeString());}catch(e){setError(e instanceof Error?e.message:"Could not load reseller data.");}finally{setBusy(false);}}
+ useEffect(()=>{void load();},[]);
+ async function applicationDecision(item:ResellerApplication,status:"reviewing"|"approved"|"rejected"){setBusy(true);try{await request("reseller_application_update",{id:item.id,status});await load();}catch(e){setError(e instanceof Error?e.message:"Could not update application.");}finally{setBusy(false);}}
+ async function saveProduct(product:ResellerProduct){setBusy(true);setError("");try{await request("reseller_product_update",{product_id:product.id,commission_ngn:Number(amounts[product.id]??settings.find(x=>x.product_id===product.id)?.commission_ngn??0),is_available:enabled[product.id]??settings.find(x=>x.product_id===product.id)?.is_available??false});await load();}catch(e){setError(e instanceof Error?e.message:"Could not save product commission.");}finally{setBusy(false);}}
+ async function payoutDecision(item:ResellerPayout,status:"paid"|"rejected"){if(!window.confirm(status==="paid"?"Confirm that this bank transfer has been completed?":"Reject this payout request?"))return;setBusy(true);try{await request("reseller_payout_update",{id:item.id,status});await load();}catch(e){setError(e instanceof Error?e.message:"Could not update payout.");}finally{setBusy(false);}}
+ const fmt=(v:number|string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
+ return <section className="pm-reseller-admin" id="pm-reseller-management">
+  <div className="pm-reseller-admin-head"><div><span className="pm-admin-eyebrow">GROWTH PROGRAMME</span><h2>Reseller management</h2><p>Approve applications, set fixed commissions and process withdrawals.</p></div><button onClick={()=>void load()} disabled={busy}>{busy?"Loading…":"↻ Refresh"}</button></div>
+  {error&&<p className="pm-sales-error">{error}</p>}
+  <div className="pm-reseller-admin-block"><h3>Applications · {applications.length}</h3>{applications.length?applications.map(a=><article key={a.id}><div><b>{a.full_name}</b><small>{a.business_name||"Individual"} · {a.email||"No email"} · {a.phone}</small><p>{a.details}</p><span className={"pm-reseller-state "+a.status}>{a.status}</span></div><div className="pm-reseller-actions">{a.status!=="approved"&&<button onClick={()=>void applicationDecision(a,"approved")} disabled={busy}>Approve</button>}{a.status==="pending"&&<button onClick={()=>void applicationDecision(a,"reviewing")} disabled={busy}>Review</button>}{a.status!=="rejected"&&<button className="danger" onClick={()=>void applicationDecision(a,"rejected")} disabled={busy}>Reject</button>}</div></article>):<p className="pm-reseller-empty">No reseller applications yet.</p>}</div>
+  <div className="pm-reseller-admin-block"><h3>Product commissions</h3><p className="pm-reseller-help">Set the fixed amount a reseller earns for each completed sale. Only enabled products appear in reseller dashboards.</p>{products.map(p=>{const setting=settings.find(x=>x.product_id===p.id);return <article className="pm-reseller-product-row" key={p.id}><div><b>{p.name}</b><small>Retail price {fmt(p.price)}</small></div><label>Commission (₦)<input type="number" min="0" step="1" value={amounts[p.id]??String(setting?.commission_ngn??0)} onChange={e=>setAmounts(old=>({...old,[p.id]:e.target.value}))}/></label><label className="pm-reseller-toggle"><input type="checkbox" checked={enabled[p.id]??setting?.is_available??false} onChange={e=>setEnabled(old=>({...old,[p.id]:e.target.checked}))}/> Available</label><button onClick={()=>void saveProduct(p)} disabled={busy}>Save</button></article>;})}</div>
+  <div className="pm-reseller-admin-block"><h3>Withdrawal requests · {payouts.length}</h3>{payouts.length?payouts.map(p=><article key={p.id}><div><b>{fmt(p.amount_ngn)} · {p.bank_name}</b><small>{p.account_name} · {p.account_number}</small><span className={"pm-reseller-state "+p.status}>{p.status}</span></div>{p.status==="pending"&&<div className="pm-reseller-actions"><button onClick={()=>void payoutDecision(p,"paid")} disabled={busy}>Mark paid</button><button className="danger" onClick={()=>void payoutDecision(p,"rejected")} disabled={busy}>Reject</button></div>}</article>):<p className="pm-reseller-empty">No payout requests yet.</p>}</div>
+  <p className="pm-sales-foot">Last synced: {updated||"Not yet synced"}. Confirm bank transfers before marking payouts paid.</p>
+ </section>;
+}
+
 export default function AdminMiniApp() {
   const [allowed, setAllowed] = useState(false);
   const [password, setPassword] = useState("");
@@ -195,6 +231,7 @@ export default function AdminMiniApp() {
     <div className="pm-admin-section-title"><div><span className="pm-admin-eyebrow">QUICK ACTIONS</span><h2>Manage your store</h2></div><span className="pm-admin-count">06 TOOLS</span></div>
     <section className="pm-admin-grid">{cards.map((card) => <button className={`pm-admin-card pm-${card.tone}`} key={card.title} onClick={() => open(card.href)}><span className="pm-admin-card-icon">{card.icon}</span><span className="pm-admin-card-title">{card.title}</span><span className="pm-admin-card-detail">{card.detail}</span><span className="pm-admin-card-arrow">↗</span></button>)}</section><SalesAnalytics />
     <OrderManagement />
+    <ResellerManagement />
     <footer className="pm-admin-footer"><span>PLUGMARKET · ADMIN</span><span>Secure workspace</span></footer>
   </main>;
 }
