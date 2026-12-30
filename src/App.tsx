@@ -814,9 +814,12 @@ export default function App() {
             onClick={() => {
               setActiveTab(tab);
               if (tab === "Catalog" || tab === "Search") {
-                if (tab === "Search") setActiveCategory("All");
+                if (tab === "Search") {
+                  setSelectedCategory(null);
+                  setActiveCategory("All");
+                }
                 document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
-                if (tab === "Search") window.setTimeout(() => searchInputRef.current?.focus(), 350);
+                if (tab === "Search") window.setTimeout(() => searchInputRef.current?.focus(), 450);
               }
               if (tab === "Profile") {
                 setCustomerProfileOpen(true);
