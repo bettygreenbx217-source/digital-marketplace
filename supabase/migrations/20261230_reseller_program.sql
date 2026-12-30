@@ -74,6 +74,7 @@ create table if not exists public.reseller_payout_requests (
   account_name text not null,
   account_number text not null,
   status text not null default 'pending' check (status in ('pending','approved','paid','rejected')),
+  commission_ids uuid[] not null default '{}'::uuid[],
   admin_note text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -130,7 +131,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $$
+as $
 declare matched_user uuid;
 begin
   if new.referral_code is not null and length(trim(new.referral_code)) > 0 then
@@ -138,11 +139,14 @@ begin
       from public.reseller_accounts
       where reseller_code = upper(trim(new.referral_code)) and status = 'approved'
       limit 1;
+    if matched_user is not null and new.user_id is not null and matched_user = new.user_id then
+      matched_user := null;
+    end if;
     new.reseller_id := matched_user;
   end if;
   return new;
 end;
-$$;
+$;
 drop trigger if exists orders_attach_reseller on public.orders;
 create trigger orders_attach_reseller
 before insert on public.orders
@@ -153,29 +157,28 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $$
+as $
 begin
   if new.reseller_id is null then return new; end if;
 
+  -- A verified payment is the commission-earning event for this marketplace.
+  -- Orders are marked "paid" by the existing admin receipt-verification flow.
   if new.payment_status = 'verified' and old.payment_status is distinct from 'verified' then
-    insert into public.reseller_commissions (reseller_id, order_id, order_item_id, product_id, commission_ngn)
-    select new.reseller_id, oi.order_id, oi.id, oi.product_id, rp.commission_ngn
+    insert into public.reseller_commissions (reseller_id, order_id, order_item_id, product_id, commission_ngn, status)
+    select new.reseller_id, oi.order_id, oi.id, oi.product_id, rp.commission_ngn, 'available'
       from public.order_items oi
       join public.reseller_products rp on rp.product_id = oi.product_id and rp.is_available
      where oi.order_id = new.id
     on conflict (order_item_id) do nothing;
   end if;
 
-  if new.status = 'completed' then
-    update public.reseller_commissions set status = 'available', updated_at = now()
-      where order_id = new.id and status = 'pending';
-  elsif new.status in ('cancelled','refunded') then
+  if new.status in ('cancelled','refunded') then
     update public.reseller_commissions set status = 'void', updated_at = now()
       where order_id = new.id and status in ('pending','available');
   end if;
   return new;
 end;
-$$;
+$;
 drop trigger if exists orders_record_reseller_commissions on public.orders;
 create trigger orders_record_reseller_commissions
 after update of payment_status, status on public.orders
@@ -213,27 +216,42 @@ create policy "Applicants can read own reseller application" on public.growth_ap
 create or replace function public.validate_reseller_payout_request()
 returns trigger
 language plpgsql
-security invoker
-set search_path = ''
+security definer
+set search_path = pg_catalog, public, auth
 as $$
 declare available_total numeric(12,2);
-declare reserved_total numeric(12,2);
+declare selected_ids uuid[];
 begin
-  if not exists (
-    select 1 from public.reseller_accounts
+  if auth.uid() is distinct from new.reseller_id then
+    raise exception 'You can only request a payout from your own reseller account.';
+  end if;
+
+  -- Serialize requests for one reseller, then reserve the exact commission rows.
+  perform 1 from public.reseller_accounts
     where user_id = new.reseller_id and status = 'approved'
-  ) then
+    for update;
+  if not found then
     raise exception 'Only approved resellers can request a payout.';
   end if;
-  select coalesce(sum(commission_ngn), 0) into available_total
-    from public.reseller_commissions
-    where reseller_id = new.reseller_id and status = 'available';
-  select coalesce(sum(amount_ngn), 0) into reserved_total
-    from public.reseller_payout_requests
-    where reseller_id = new.reseller_id and status in ('pending','approved');
-  if new.amount_ngn <> available_total - reserved_total then
-    raise exception 'Request the full available commission balance in one payout.';
+
+  select coalesce(array_agg(c.id order by c.created_at, c.id), '{}'::uuid[]),
+         coalesce(sum(c.commission_ngn), 0)
+    into selected_ids, available_total
+    from public.reseller_commissions c
+   where c.reseller_id = new.reseller_id
+     and c.status = 'available'
+     and not exists (
+       select 1 from public.reseller_payout_requests p
+        where p.reseller_id = new.reseller_id
+          and p.status in ('pending','approved')
+          and c.id = any(p.commission_ids)
+     );
+
+  if available_total <= 0 or new.amount_ngn <> available_total then
+    raise exception 'Payout amount must equal your unreserved available commission balance.';
   end if;
+
+  new.commission_ids := selected_ids;
   return new;
 end;
 $$;
@@ -252,7 +270,9 @@ begin
   if new.status = 'paid' and old.status is distinct from 'paid' then
     update public.reseller_commissions
       set status = 'paid', updated_at = now()
-      where reseller_id = new.reseller_id and status = 'available';
+      where reseller_id = new.reseller_id
+        and id = any(new.commission_ids)
+        and status = 'available';
   end if;
   return new;
 end;
