@@ -6,7 +6,7 @@ const cards = [
   { icon: "📦", title: "Products", detail: "Create and manage listings", href: "/dashboard/products", tone: "lime" },
   { icon: "📂", title: "Categories", detail: "Create and manage store categories", href: "/dashboard/products?tab=categories", tone: "blue" },
   { icon: "➕", title: "Add product", detail: "Add a new product or service", href: "/dashboard/products", tone: "violet" },
-  { icon: "🧾", title: "Orders", detail: "Review recent customer orders", href: "https://t.me/ShopNigeria_bot?start=orders", tone: "amber" },
+  { icon: "🧾", title: "Orders", detail: "Review recent customer orders", href: "#pm-order-management", tone: "amber" },
   { icon: "📊", title: "Stock", detail: "Manage product quantities", href: "/dashboard/products", tone: "cyan" },
   { icon: "🎟️", title: "Slots", detail: "Manage available service slots", href: "/dashboard/products", tone: "pink" },
 ];
@@ -121,7 +121,7 @@ function OrderManagement() {
   const verified=orders.filter(o=>o.payment_status==="verified").length;
   const rejected=orders.filter(o=>o.payment_status==="rejected").length;
   const fmt=(v:number|string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
-  return <section className="pm-orders">
+  return <section className="pm-orders" id="pm-order-management">
     <div className="pm-orders-head"><div><span className="pm-admin-eyebrow">FULFILMENT CENTRE</span><h2>Order management</h2><p>Review customer orders and verify uploaded payment receipts.</p></div><button onClick={()=>void load()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></div>
     <div className="pm-order-stats"><article><small>Awaiting review</small><strong>{pending}</strong></article><article><small>Verified</small><strong>{verified}</strong></article><article><small>Rejected</small><strong>{rejected}</strong></article><article><small>Total orders</small><strong>{orders.length}</strong></article></div>
     {error&&<p className="pm-sales-error">{error}</p>}
