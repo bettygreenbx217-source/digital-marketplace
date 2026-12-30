@@ -5,7 +5,7 @@ declare global { interface TelegramWebApp { initData?: string; openTelegramLink?
 const cards = [
   { icon: "🤝", title: "Resellers", detail: "Approve resellers and verify wholesale purchases", href: "#pm-reseller-management", tone: "lime" },
   { icon: "🧾", title: "Orders", detail: "Verify customer payments and manage orders", href: "#pm-order-management", tone: "amber" },
-  { icon: "📦", title: "Products & prices", detail: "Control the fixed customer selling prices", href: "/dashboard/products", tone: "blue" },
+  { icon: "📦", title: "Products & prices", detail: "Set wholesale and recommended retail prices", href: "/dashboard/products", tone: "blue" },
   { icon: "🛒", title: "Wholesale orders", detail: "Verify reseller stock purchases", href: "#pm-reseller-management", tone: "violet" },
   { icon: "📊", title: "Stock", detail: "Manage product quantities", href: "/dashboard/products", tone: "cyan" },
   { icon: "📂", title: "Categories", detail: "Organise the reseller product catalogue", href: "/dashboard/products?tab=categories", tone: "pink" },
