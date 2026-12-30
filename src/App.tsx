@@ -207,7 +207,6 @@ export default function App() {
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState("");
   const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
-  const [customerPhone, setCustomerPhone] = useState("");
   const [telegramCustomerId, setTelegramCustomerId] = useState("");
   const [telegramInitData, setTelegramInitData] = useState("");
   const [customerBusy, setCustomerBusy] = useState(false);
@@ -771,7 +770,7 @@ export default function App() {
                     </article>
                   )) : <p className="admin-muted">Your orders will appear here after you place an order while signed in.</p>}
                 </div>
-                <button className="customer-signout" onClick={() => void signOutCustomer()}>Close account</button>
+                <button className="customer-signout" onClick={() => void signOutCustomer()}>Close profile</button>
               </>
             ) : (
               <div className="customer-telegram-login">
