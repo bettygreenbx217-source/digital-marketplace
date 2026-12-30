@@ -616,6 +616,7 @@ export default function App() {
           <span>plug<span className="brand-light">market</span></span>
         </a>
         {languageSelector}
+          <a className="reseller-entry-link" href="/reseller">Become a reseller ↗</a>
       </header>
 
       {!selectedCategory && <>
