@@ -231,8 +231,8 @@ begin
   select coalesce(sum(amount_ngn), 0) into reserved_total
     from public.reseller_payout_requests
     where reseller_id = new.reseller_id and status in ('pending','approved');
-  if new.amount_ngn > available_total - reserved_total then
-    raise exception 'Payout request exceeds your available balance.';
+  if new.amount_ngn <> available_total - reserved_total then
+    raise exception 'Request the full available commission balance in one payout.';
   end if;
   return new;
 end;
@@ -241,3 +241,23 @@ drop trigger if exists validate_reseller_payout_request_before_insert on public.
 create trigger validate_reseller_payout_request_before_insert
 before insert on public.reseller_payout_requests
 for each row execute function public.validate_reseller_payout_request();
+
+create or replace function public.settle_reseller_commissions_on_payout()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if new.status = 'paid' and old.status is distinct from 'paid' then
+    update public.reseller_commissions
+      set status = 'paid', updated_at = now()
+      where reseller_id = new.reseller_id and status = 'available';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists settle_reseller_commissions_after_payout on public.reseller_payout_requests;
+create trigger settle_reseller_commissions_after_payout
+after update of status on public.reseller_payout_requests
+for each row execute function public.settle_reseller_commissions_on_payout();
