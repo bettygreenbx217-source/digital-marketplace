@@ -90,7 +90,7 @@ create policy "Approved resellers create stock orders" on public.reseller_stock_
   );
 create policy "Resellers submit payment reference" on public.reseller_stock_orders
   for update to authenticated using (reseller_id = (select auth.uid()) and status = 'pending')
-  with check (reseller_id = (select auth.uid()) and status = 'payment_submitted');
+  with check (reseller_id = (select auth.uid()) and status = 'payment_submitted' and length(trim(coalesce(payment_reference, ''))) between 3 and 120);
 create policy "Admins manage reseller stock orders" on public.reseller_stock_orders
   for all to authenticated using ((select private.is_plugmarket_admin()))
   with check ((select private.is_plugmarket_admin()));
@@ -315,6 +315,6 @@ grant select on public.reseller_inventory to anon;
 grant update (retail_price) on public.reseller_inventory to authenticated;
 grant select on public.reseller_stores to anon;
 grant insert, update on public.reseller_stores to authenticated;
-grant select, insert on public.reseller_stock_orders to authenticated;
+grant select on public.reseller_stock_orders to authenticated;
 grant update (payment_reference, status) on public.reseller_stock_orders to authenticated;
 grant select on public.reseller_stock_order_items to authenticated;
