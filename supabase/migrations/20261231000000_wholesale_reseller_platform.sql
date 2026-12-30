@@ -122,7 +122,7 @@ create policy "Admins manage reseller stock order items" on public.reseller_stoc
 
 create or replace function public.apply_reseller_stock_order()
 returns trigger language plpgsql security invoker set search_path = ''
-as $
+as $function$
 declare item record;
 declare changed_product uuid;
 begin
@@ -159,7 +159,7 @@ begin
   end if;
   return new;
 end;
-$;
+$function$;
 drop trigger if exists reseller_stock_order_approved on public.reseller_stock_orders;
 create trigger reseller_stock_order_approved
 after update of status on public.reseller_stock_orders
