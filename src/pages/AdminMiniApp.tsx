@@ -70,6 +70,75 @@ function SalesAnalytics() {
   </section>;
 }
 
+
+type AdminOrder = {
+  id:string; order_number:string; status:string; payment_status:string;
+  total_amount:number|string; currency:string; customer_name:string|null;
+  customer_email:string|null; customer_phone:string|null; created_at:string;
+  payment_method:string; payment_reference:string|null; receipt_path:string|null;
+  receipt_url:string|null; items:Array<{id:string;product_name:string;unit_price:number|string;quantity:number;line_total:number|string}>;
+};
+function OrderManagement() {
+  const [orders,setOrders]=useState<AdminOrder[]>([]);
+  const [filter,setFilter]=useState("pending");
+  const [search,setSearch]=useState("");
+  const [busy,setBusy]=useState("");
+  const [error,setError]=useState("");
+  const [updated,setUpdated]=useState("");
+  const [loading,setLoading]=useState(false);
+  async function request(action:string,extra:Record<string,unknown>={}) {
+    const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
+    if(!initData) throw new Error("Open this dashboard inside ShopNigeria_bot to access protected orders.");
+    const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api",{
+      method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})
+    });
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error||"The admin request failed.");
+    return result.data;
+  }
+  async function load() {
+    setLoading(true);setError("");
+    try { const data=await request("orders_load");setOrders(Array.isArray(data)?data:[]);setUpdated(new Date().toLocaleTimeString()); }
+    catch(e){setError(e instanceof Error?e.message:"Could not load orders.");}
+    finally{setLoading(false);}
+  }
+  useEffect(()=>{void load();const timer=window.setInterval(()=>void load(),45000);return()=>window.clearInterval(timer);},[]);
+  async function decide(order:AdminOrder,decision:"verified"|"rejected") {
+    const message=decision==="verified"?"Verify this payment and mark the order as paid?":"Reject this payment and cancel the order?";
+    if(!window.confirm(message)) return;
+    setBusy(order.id);setError("");
+    try { await request("order_update",{id:order.id,decision}); await load(); }
+    catch(e){setError(e instanceof Error?e.message:"Could not update this order.");}
+    finally{setBusy("");}
+  }
+  const normalized=search.trim().toLowerCase();
+  const filtered=orders.filter(o=>{
+    const matches=filter==="all"|| (filter==="pending" ? !["verified","rejected"].includes(o.payment_status) : o.payment_status===filter);
+    const haystack=[o.order_number,o.customer_name,o.customer_email,o.customer_phone,o.payment_reference].join(" ").toLowerCase();
+    return matches&&(!normalized||haystack.includes(normalized));
+  });
+  const pending=orders.filter(o=>!["verified","rejected"].includes(o.payment_status)).length;
+  const verified=orders.filter(o=>o.payment_status==="verified").length;
+  const rejected=orders.filter(o=>o.payment_status==="rejected").length;
+  const fmt=(v:number|string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
+  return <section className="pm-orders">
+    <div className="pm-orders-head"><div><span className="pm-admin-eyebrow">FULFILMENT CENTRE</span><h2>Order management</h2><p>Review customer orders and verify uploaded payment receipts.</p></div><button onClick={()=>void load()} disabled={loading}>{loading?"Refreshing…":"↻ Refresh"}</button></div>
+    <div className="pm-order-stats"><article><small>Awaiting review</small><strong>{pending}</strong></article><article><small>Verified</small><strong>{verified}</strong></article><article><small>Rejected</small><strong>{rejected}</strong></article><article><small>Total orders</small><strong>{orders.length}</strong></article></div>
+    {error&&<p className="pm-sales-error">{error}</p>}
+    <div className="pm-order-toolbar"><input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search order, customer or reference…"/><div className="pm-order-filters">{[["pending","Pending"],["verified","Verified"],["rejected","Rejected"],["all","All orders"]].map(([value,label])=><button key={value} className={filter===value?"active":""} onClick={()=>setFilter(value)}>{label}</button>)}</div></div>
+    <div className="pm-order-list">{filtered.length?filtered.map(order=><article className="pm-order-card" key={order.id}>
+      <div className="pm-order-card-top"><div><strong>{order.order_number}</strong><small>{new Date(order.created_at).toLocaleString()}</small></div><span className={"pm-order-status "+(order.payment_status==="verified"?"verified":order.payment_status==="rejected"?"rejected":"pending")}>{order.payment_status||"pending"}</span></div>
+      <div className="pm-order-customer"><strong>{order.customer_name||"Customer"}</strong><span>{order.customer_phone||"No phone"}{order.customer_email?" · "+order.customer_email:""}</span></div>
+      <div className="pm-order-items">{(order.items||[]).map(item=><div key={item.id}><span>{item.product_name} × {item.quantity}</span><b>{fmt(item.line_total??Number(item.unit_price)*item.quantity)}</b></div>)}</div>
+      <div className="pm-order-total"><span>Order total</span><strong>{fmt(order.total_amount)}</strong></div>
+      <div className="pm-order-payment"><span>Method: {String(order.payment_method).replaceAll("_"," ")}</span><span>Reference: {order.payment_reference||"Not supplied"}</span></div>
+      <div className="pm-order-actions">{order.receipt_url?<a href={order.receipt_url} target="_blank" rel="noreferrer">View payment receipt ↗</a>:<small>No receipt link available</small>}
+      {order.payment_status!=="verified"&&order.payment_status!=="rejected"&&<div><button disabled={busy===order.id} onClick={()=>void decide(order,"verified")}>{busy===order.id?"Saving…":"Verify payment"}</button><button className="danger" disabled={busy===order.id} onClick={()=>void decide(order,"rejected")}>Reject</button></div>}</div>
+    </article>):<div className="pm-orders-empty">{loading?"Loading orders…":"No orders match this view."}</div>}</div>
+    <p className="pm-sales-foot">Last synced: {updated||"Not yet synced"} · Automatically refreshes every 45 seconds. Only verify after checking the actual payment in your account.</p>
+  </section>;
+}
+
 export default function AdminMiniApp() {
   const [allowed, setAllowed] = useState(false);
   const [password, setPassword] = useState("");
@@ -124,7 +193,7 @@ export default function AdminMiniApp() {
     <header className="pm-admin-header"><div className="pm-admin-brand"><span className="pm-admin-logo">P</span><span>plug<strong>market</strong><small>ADMIN CONTROL CENTER</small></span></div><button className="pm-admin-logout" onClick={() => { sessionStorage.removeItem("pm_admin_unlocked"); setAllowed(false); }}>Log out</button></header>
     <section className="pm-admin-welcome"><div><span className="pm-admin-eyebrow">WORKSPACE OVERVIEW</span><h1>Welcome back, Admin 👋</h1><p>Everything you need to manage your marketplace.</p></div><div className="pm-admin-orb">✦</div></section>
     <div className="pm-admin-section-title"><div><span className="pm-admin-eyebrow">QUICK ACTIONS</span><h2>Manage your store</h2></div><span className="pm-admin-count">06 TOOLS</span></div>
-    <section className="pm-admin-grid">{cards.map((card) => <button className={`pm-admin-card pm-${card.tone}`} key={card.title} onClick={() => open(card.href)}><span className="pm-admin-card-icon">{card.icon}</span><span className="pm-admin-card-title">{card.title}</span><span className="pm-admin-card-detail">{card.detail}</span><span className="pm-admin-card-arrow">↗</span></button>)}</section>\n    <SalesAnalytics />
+    <section className="pm-admin-grid">{cards.map((card) => <button className={`pm-admin-card pm-${card.tone}`} key={card.title} onClick={() => open(card.href)}><span className="pm-admin-card-icon">{card.icon}</span><span className="pm-admin-card-title">{card.title}</span><span className="pm-admin-card-detail">{card.detail}</span><span className="pm-admin-card-arrow">↗</span></button>)}</section>\n    <SalesAnalytics />\n    <OrderManagement />
     <footer className="pm-admin-footer"><span>PLUGMARKET · ADMIN</span><span>Secure workspace</span></footer>
   </main>;
 }
