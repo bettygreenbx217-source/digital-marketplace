@@ -122,28 +122,44 @@ create policy "Admins manage reseller stock order items" on public.reseller_stoc
 
 create or replace function public.apply_reseller_stock_order()
 returns trigger language plpgsql security invoker set search_path = ''
-as $$
+as $
+declare item record;
+declare changed_product uuid;
 begin
   if new.status = 'approved' and old.status is distinct from 'approved' then
-    insert into public.reseller_inventory (reseller_id, product_id, quantity, average_cost, retail_price, updated_at)
-    select new.reseller_id, i.product_id, i.quantity, i.unit_wholesale_price,
-           p.recommended_retail_price, now()
-    from public.reseller_stock_order_items i
-    join public.products p on p.id = i.product_id
-    where i.stock_order_id = new.id
-    on conflict (reseller_id, product_id) do update
-      set quantity = public.reseller_inventory.quantity + excluded.quantity,
-          average_cost = case
-            when public.reseller_inventory.quantity + excluded.quantity = 0 then excluded.average_cost
-            else ((public.reseller_inventory.quantity * public.reseller_inventory.average_cost)
-              + (excluded.quantity * excluded.average_cost))
-              / (public.reseller_inventory.quantity + excluded.quantity)
-          end,
-          updated_at = now();
+    for item in
+      select i.product_id, i.quantity, i.unit_wholesale_price, p.recommended_retail_price
+      from public.reseller_stock_order_items i
+      join public.products p on p.id = i.product_id
+      where i.stock_order_id = new.id
+    loop
+      changed_product := null;
+      update public.products
+        set stock_quantity = case when stock_quantity is null then null else stock_quantity - item.quantity end,
+            updated_at = now()
+        where id = item.product_id and status = 'active'
+          and (stock_quantity is null or stock_quantity >= item.quantity)
+        returning id into changed_product;
+      if changed_product is null then
+        raise exception 'Insufficient Plug Market stock for one or more reseller products.';
+      end if;
+      insert into public.reseller_inventory (reseller_id, product_id, quantity, average_cost, retail_price, updated_at)
+      values (new.reseller_id, item.product_id, item.quantity, item.unit_wholesale_price,
+              item.recommended_retail_price, now())
+      on conflict (reseller_id, product_id) do update
+        set quantity = public.reseller_inventory.quantity + excluded.quantity,
+            average_cost = case
+              when public.reseller_inventory.quantity + excluded.quantity = 0 then excluded.average_cost
+              else ((public.reseller_inventory.quantity * public.reseller_inventory.average_cost)
+                + (excluded.quantity * excluded.average_cost))
+                / (public.reseller_inventory.quantity + excluded.quantity)
+            end,
+            updated_at = now();
+    end loop;
   end if;
   return new;
 end;
-$$;
+$;
 drop trigger if exists reseller_stock_order_approved on public.reseller_stock_orders;
 create trigger reseller_stock_order_approved
 after update of status on public.reseller_stock_orders
