@@ -43,12 +43,14 @@ function SalesAnalytics() {
   const since = Date.now()-range*86400000;
   const visible = paid.filter(o=>new Date(o.created_at).getTime()>=since);
   const revenue = visible.reduce((sum,o)=>sum+Number(o.total_amount||0),0);
-  const chart = Array.from({length:range===7?7:range===30?30:12},(_,i)=>{
-    const d=new Date(); if(range===90) d.setDate(d.getDate()-(11-i)*7); else d.setDate(d.getDate()-(range-1-i));
-    const key=range===90?d.toISOString().slice(0,10):d.toISOString().slice(0,10);
-    const next=new Date(d); next.setDate(next.getDate()+(range===90?7:1));
-    const amount=visible.filter(o=>{const t=new Date(o.created_at).getTime();return t>=d.setHours(0,0,0,0)&&t<next.getTime()}).reduce((s,o)=>s+Number(o.total_amount||0),0);
-    return {label:range===90?d.toLocaleDateString("en",{day:"numeric",month:"short"}:d.toLocaleDateString("en",{day:"numeric",month:"short"}),amount};
+  const chartCount=range===90?12:range;
+  const chart=Array.from({length:chartCount},(_,i)=>{
+    const daysPerBucket=range===90?7:1;
+    const dayOffset=(chartCount-1-i)*daysPerBucket;
+    const bucketStart=new Date(); bucketStart.setHours(0,0,0,0); bucketStart.setDate(bucketStart.getDate()-dayOffset);
+    const bucketEnd=new Date(bucketStart); bucketEnd.setDate(bucketEnd.getDate()+daysPerBucket);
+    const amount=visible.filter(o=>{const t=new Date(o.created_at).getTime();return t>=bucketStart.getTime()&&t<bucketEnd.getTime()}).reduce((s,o)=>s+Number(o.total_amount||0),0);
+    return {label:bucketStart.toLocaleDateString("en",{day:"numeric",month:"short"}),amount};
   });
   const max=Math.max(1,...chart.map(x=>x.amount));
   const top=useMemo(()=>{
