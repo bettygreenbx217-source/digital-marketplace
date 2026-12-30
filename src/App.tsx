@@ -18,8 +18,8 @@ type Product = {
   slots_available: number | null;
   quality: string;
   category_id: string | null;
-  category: { name: string }[] | null;
-  subcategory?: { name: string }[] | null;
+  category: { name: string }[] | { name: string } | null;
+  subcategory?: { name: string }[] | { name: string } | null;
   subcategory_id?: string | null;
   status: "active" | "draft" | "archived";
 };
@@ -413,19 +413,19 @@ export default function App() {
 
   const visibleProducts = useMemo(() => {
     const normalizeSearchText = (value: string) =>
-      value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
-    const queryTokens = normalizeSearchText(search).split(/\\s+/).filter(Boolean);
+      value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    const queryTokens = normalizeSearchText(search).split(/\s+/).filter(Boolean);
     return products.filter((product) => {
-      const productCategory = product.category?.[0]?.name ?? "Other";
       const category = categories.find((item) => item.id === product.category_id);
+      const productCategory = category?.name ?? (Array.isArray(product.category) ? product.category[0]?.name : product.category?.name) ?? "Other";
+      const subcategoryName = Array.isArray(product.subcategory) ? product.subcategory[0]?.name : product.subcategory?.name;
       const services = subProducts.filter((service) => service.product_id === product.id);
       const searchableText = normalizeSearchText([
         product.name,
         product.description ?? "",
         productCategory,
-        category?.name ?? "",
         category?.slug ?? "",
-        product.subcategory?.[0]?.name ?? "",
+        subcategoryName ?? "",
         ...services.flatMap((service) => [service.name, service.description ?? ""]),
       ].join(" "));
       const matchesSearch = queryTokens.length === 0 || queryTokens.every((token) => searchableText.includes(token));
