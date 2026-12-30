@@ -120,6 +120,66 @@ create policy "Admins manage reseller stock order items" on public.reseller_stoc
   for all to authenticated using ((select private.is_plugmarket_admin()))
   with check ((select private.is_plugmarket_admin()));
 
+create or replace function public.create_reseller_stock_order(p_items jsonb)
+returns uuid
+language plpgsql
+security definer
+set search_path = pg_catalog, public, auth
+as $function$
+declare
+  v_reseller_id uuid := auth.uid();
+  v_order_id uuid;
+  v_line jsonb;
+  v_product_id uuid;
+  v_quantity integer;
+  v_product record;
+  v_total numeric(12,2) := 0;
+begin
+  if v_reseller_id is null then
+    raise exception 'Sign in before placing a wholesale stock order.';
+  end if;
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) = 0 or jsonb_array_length(p_items) > 100 then
+    raise exception 'Choose between 1 and 100 product lines.';
+  end if;
+  if not exists (select 1 from public.reseller_accounts a where a.user_id = v_reseller_id and a.status = 'approved') then
+    raise exception 'Only approved resellers can purchase stock.';
+  end if;
+  insert into public.reseller_stock_orders (reseller_id, total_amount, status)
+  values (v_reseller_id, 0, 'pending') returning id into v_order_id;
+
+  for v_line in select value from jsonb_array_elements(p_items)
+  loop
+    v_product_id := (v_line->>'product_id')::uuid;
+    v_quantity := (v_line->>'quantity')::integer;
+    if v_quantity is null or v_quantity < 1 or v_quantity > 500 then
+      raise exception 'Each product quantity must be between 1 and 500.';
+    end if;
+    select id, name, wholesale_price, stock_quantity, status
+      into v_product
+      from public.products
+      where id = v_product_id
+      for share;
+    if not found or v_product.status <> 'active' or v_product.wholesale_price is null then
+      raise exception 'One or more products are not available for wholesale purchase.';
+    end if;
+    if v_product.stock_quantity is not null and v_product.stock_quantity < v_quantity then
+      raise exception 'Requested quantity exceeds available Plug Market stock.';
+    end if;
+    insert into public.reseller_stock_order_items
+      (stock_order_id, product_id, product_name, unit_wholesale_price, quantity, line_total)
+    values
+      (v_order_id, v_product.id, v_product.name, v_product.wholesale_price,
+       v_quantity, v_product.wholesale_price * v_quantity);
+    v_total := v_total + v_product.wholesale_price * v_quantity;
+  end loop;
+  update public.reseller_stock_orders set total_amount = v_total, updated_at = now() where id = v_order_id;
+  return v_order_id;
+end;
+$function$;
+
+revoke all on function public.create_reseller_stock_order(jsonb) from public, anon;
+grant execute on function public.create_reseller_stock_order(jsonb) to authenticated;
+
 create or replace function public.apply_reseller_stock_order()
 returns trigger language plpgsql security invoker set search_path = ''
 as $function$
@@ -251,8 +311,10 @@ create policy "Resellers update own retail prices" on public.reseller_inventory
   with check (reseller_id = (select auth.uid()));
 
 grant select on public.reseller_stores, public.reseller_inventory, public.reseller_stock_orders, public.reseller_stock_order_items to authenticated;
+grant select on public.reseller_inventory to anon;
 grant update (retail_price) on public.reseller_inventory to authenticated;
 grant select on public.reseller_stores to anon;
 grant insert, update on public.reseller_stores to authenticated;
-grant select, insert, update on public.reseller_stock_orders to authenticated;
-grant select, insert on public.reseller_stock_order_items to authenticated;
+grant select, insert on public.reseller_stock_orders to authenticated;
+grant update (payment_reference, status) on public.reseller_stock_orders to authenticated;
+grant select on public.reseller_stock_order_items to authenticated;
