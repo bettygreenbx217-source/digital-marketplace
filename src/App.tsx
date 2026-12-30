@@ -207,11 +207,9 @@ export default function App() {
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState("");
   const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
-  const [customerAuthMode, setCustomerAuthMode] = useState<"signup" | "login">("signup");
-  const [customerFullName, setCustomerFullName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [customerEmail, setCustomerEmail] = useState("");
-  const [customerPassword, setCustomerPassword] = useState("");
+  const [telegramCustomerId, setTelegramCustomerId] = useState("");
+  const [telegramInitData, setTelegramInitData] = useState("");
   const [customerBusy, setCustomerBusy] = useState(false);
   const [customerMessage, setCustomerMessage] = useState("");
   const [customerProfile, setCustomerProfile] = useState<{ full_name: string; phone: string }>({ full_name: "", phone: "" });
@@ -362,91 +360,47 @@ export default function App() {
   }
 
   useEffect(() => {
-    if (!sessionUser) {
-      setCustomerProfile({ full_name: "", phone: "" });
-      setCustomerOrders([]);
-      return;
-    }
-    let active = true;
-    (async () => {
-      const [profileResult, orderResult] = await Promise.all([
-        supabase.from("profiles").select("full_name,phone").eq("id", sessionUser.id).maybeSingle(),
-        supabase.from("orders").select("id,order_number,total_amount,status,payment_status,created_at").eq("user_id", sessionUser.id).order("created_at", { ascending: false }).limit(30)
-      ]);
-      if (!active) return;
-      if (profileResult.data) {
-        const profile = { full_name: profileResult.data.full_name || "", phone: profileResult.data.phone || "" };
-        setCustomerProfile(profile);
-        setCheckoutName(profile.full_name);
-        setCheckoutEmail(sessionUser.email || "");
-        setCheckoutPhone(profile.phone);
-      }
-      if (!orderResult.error) setCustomerOrders((orderResult.data || []) as typeof customerOrders);
-    })();
-    return () => { active = false; };
-  }, [sessionUser?.id, sessionUser?.email]);
+    const webApp = (window as Window & { Telegram?: { WebApp?: { initData?: string; initDataUnsafe?: { user?: { id?: number } } } } }).Telegram?.WebApp;
+    const initData = webApp?.initData || "";
+    setTelegramInitData(initData);
+    setTelegramCustomerId(webApp?.initDataUnsafe?.user?.id ? String(webApp.initDataUnsafe.user.id) : "");
+  }, []);
 
-  async function handleCustomerAuth(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setCustomerBusy(true);
-    setCustomerMessage("");
+  async function loadTelegramCustomerAccount() {
+    if (!telegramInitData) { setCustomerMessage("Open PlugMarket from the Telegram bot so we can identify your Telegram account."); return; }
+    setCustomerBusy(true); setCustomerMessage("");
     try {
-      if (customerAuthMode === "signup") {
-        if (customerPassword.length < 8) throw new Error("Use a password with at least 8 characters.");
-        const { data, error } = await supabase.auth.signUp({
-          email: customerEmail.trim(),
-          password: customerPassword,
-          options: { data: { full_name: customerFullName.trim(), phone: customerPhone.trim() } }
-        });
-        if (error) throw error;
-        if (data.session?.user) {
-          await supabase.from("profiles").upsert({ id: data.session.user.id, full_name: customerFullName.trim(), phone: customerPhone.trim(), updated_at: new Date().toISOString() });
-          setCustomerMessage("Your account is ready.");
-          setCustomerProfileOpen(false);
-        } else {
-          setCustomerMessage("Account created. Check your email to confirm your account, then sign in.");
-          setCustomerAuthMode("login");
-        }
-      } else {
-        const { data, error } = await supabase.auth.signInWithPassword({ email: customerEmail.trim(), password: customerPassword });
-        if (error) throw error;
-        if (data.user) {
-          setCustomerProfileOpen(false);
-          setCustomerMessage("");
-        }
-      }
-    } catch (error) {
-      setCustomerMessage(error instanceof Error ? error.message : "We couldn't complete that request. Please try again.");
-    } finally {
-      setCustomerBusy(false);
-    }
+      const { data, error } = await supabase.functions.invoke("customer-account-api", { body: { action: "profile", telegram_init_data: telegramInitData } });
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Could not load your Telegram profile.");
+      const profile = { full_name: data.profile.full_name || "", phone: data.profile.phone || "" };
+      setCustomerProfile(profile); setCheckoutName(profile.full_name); setCheckoutPhone(profile.phone);
+      setTelegramCustomerId(String(data.profile.telegram_id));
+      const orders = await supabase.functions.invoke("customer-account-api", { body: { action: "orders", telegram_init_data: telegramInitData } });
+      if (!orders.error && orders.data?.success) setCustomerOrders(orders.data.orders || []);
+    } catch (error) { setCustomerMessage(error instanceof Error ? error.message : "Could not load your Telegram account."); }
+    finally { setCustomerBusy(false); }
   }
 
   async function saveCustomerProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!sessionUser) return;
-    setCustomerBusy(true);
-    setCustomerMessage("");
-    const { error } = await supabase.from("profiles").upsert({
-      id: sessionUser.id,
-      full_name: customerProfile.full_name.trim(),
-      phone: customerProfile.phone.trim(),
-      updated_at: new Date().toISOString()
-    });
-    if (error) setCustomerMessage(error.message);
-    else {
+    if (!telegramInitData) { setCustomerMessage("Open PlugMarket from the Telegram bot to update your account."); return; }
+    setCustomerBusy(true); setCustomerMessage("");
+    try {
+      const { data, error } = await supabase.functions.invoke("customer-account-api", { body: {
+        action: "save_profile", telegram_init_data: telegramInitData,
+        full_name: customerProfile.full_name, phone: customerProfile.phone
+      }});
+      if (error) throw error;
+      if (!data?.success) throw new Error(data?.error || "Could not save your profile.");
+      setCustomerProfile({ full_name: data.profile.full_name, phone: data.profile.phone });
+      setCheckoutName(data.profile.full_name); setCheckoutPhone(data.profile.phone);
       setCustomerMessage("Your profile has been saved.");
-      setCheckoutName(customerProfile.full_name.trim());
-      setCheckoutPhone(customerProfile.phone.trim());
-    }
-    setCustomerBusy(false);
+    } catch (error) { setCustomerMessage(error instanceof Error ? error.message : "Could not save your profile."); }
+    finally { setCustomerBusy(false); }
   }
 
-  async function signOutCustomer() {
-    await supabase.auth.signOut();
-    setCustomerProfileOpen(false);
-    setCustomerMessage("");
-  }
+  async function signOutCustomer() { setCustomerProfileOpen(false); setCustomerMessage(""); }
 
   const checkoutParams = new URLSearchParams(window.location.search);
   const checkoutProductId = checkoutParams.get("product");
@@ -485,7 +439,7 @@ export default function App() {
       const result = await supabase.functions.invoke("submit-order", { body: {
         product_id: checkoutProduct.id, sub_product_id: checkoutService?.id ?? null, customer_name: checkoutName, customer_email: checkoutEmail,
         customer_phone: checkoutPhone, payment_method: paymentMethod, payment_reference: paymentReference,
-        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary)
+        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData
       }});
       if (result.error) throw result.error;
       if (!result.data?.success) throw new Error(result.data?.error || "Order submission failed.");
@@ -799,14 +753,13 @@ export default function App() {
               <div><span className="eyebrow">PLUGMARKET CUSTOMER</span><h2>{sessionUser ? "My account" : customerAuthMode === "signup" ? "Create your account" : "Welcome back"}</h2></div>
               <button className="admin-close" onClick={() => setCustomerProfileOpen(false)} aria-label="Close">×</button>
             </div>
-            {sessionUser ? (
+            {telegramCustomerId ? (
               <>
-                <div className="customer-account-identity"><span className="customer-account-avatar">{(customerProfile.full_name || sessionUser.email || "P").slice(0,1).toUpperCase()}</span><div><strong>{customerProfile.full_name || "PlugMarket customer"}</strong><small>{sessionUser.email}</small></div></div>
+                <div className="customer-account-identity"><span className="customer-account-avatar">{(customerProfile.full_name || "T").slice(0,1).toUpperCase()}</span><div><strong>{customerProfile.full_name || "Telegram customer"}</strong><small>Telegram ID: {telegramCustomerId}</small></div></div>
                 <form className="admin-form" onSubmit={saveCustomerProfile}>
                   <h3>Personal information</h3>
                   <label>Full name<input value={customerProfile.full_name} onChange={(event) => setCustomerProfile({ ...customerProfile, full_name: event.target.value })} required autoComplete="name" /></label>
                   <label>Phone number<input type="tel" value={customerProfile.phone} onChange={(event) => setCustomerProfile({ ...customerProfile, phone: event.target.value })} autoComplete="tel" /></label>
-                  <label>Email address<input type="email" value={sessionUser.email || ""} disabled /></label>
                   <button className="admin-primary" disabled={customerBusy}>{customerBusy ? "Saving…" : "Save profile"}</button>
                 </form>
                 <div className="customer-orders">
@@ -818,24 +771,18 @@ export default function App() {
                     </article>
                   )) : <p className="admin-muted">Your orders will appear here after you place an order while signed in.</p>}
                 </div>
-                <button className="customer-signout" onClick={() => void signOutCustomer()}>Sign out</button>
+                <button className="customer-signout" onClick={() => void signOutCustomer()}>Close account</button>
               </>
             ) : (
-              <>
-                <p className="customer-account-intro">{customerAuthMode === "signup" ? "Create an account to save your details and keep track of your orders." : "Sign in to view your saved details and orders."}</p>
-                <form className="admin-form" onSubmit={handleCustomerAuth}>
-                  {customerAuthMode === "signup" && <>
-                    <label>Full name<input value={customerFullName} onChange={(event) => setCustomerFullName(event.target.value)} required autoComplete="name" /></label>
-                    <label>Phone number<input type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} required autoComplete="tel" /></label>
-                  </>}
-                  <label>Email address<input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} required autoComplete="email" /></label>
-                  <label>Password<input type="password" value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} required minLength={8} autoComplete={customerAuthMode === "signup" ? "new-password" : "current-password"} /></label>
-                  <button className="admin-primary" disabled={customerBusy}>{customerBusy ? "Please wait…" : customerAuthMode === "signup" ? "Create account" : "Sign in"}</button>
-                </form>
-                <button className="customer-auth-switch" onClick={() => { setCustomerAuthMode(customerAuthMode === "signup" ? "login" : "signup"); setCustomerMessage(""); }}>
-                  {customerAuthMode === "signup" ? "Already have an account? Sign in" : "New to PlugMarket? Create an account"}
+              <div className="customer-telegram-login">
+                <span className="customer-telegram-icon">✈</span>
+                <h3>Continue with Telegram</h3>
+                <p className="customer-account-intro">Your Telegram account is your PlugMarket customer account. No Google login, email registration or password needed.</p>
+                <button className="admin-primary" disabled={customerBusy || !telegramInitData} onClick={() => void loadTelegramCustomerAccount()}>
+                  {customerBusy ? "Connecting…" : "Connect Telegram account"}
                 </button>
-              </>
+                {!telegramInitData && <p className="admin-muted">Open this Mini App using the Open PlugMarket button in the customer Telegram bot.</p>}
+              </div>
             )}
             {customerMessage && <p className="admin-message" role="status">{customerMessage}</p>}
           </section>
@@ -856,13 +803,13 @@ export default function App() {
               setActiveTab(tab);
               if (tab === "Catalog" || tab === "Search") document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
               if (tab === "Profile") {
-                setCustomerAuthMode("signup");
                 setCustomerProfileOpen(true);
+                void loadTelegramCustomerAccount();
               }
               if (tab === "Favorites") {
                 setCustomerMessage("Sign in to save your favourite products.");
-                setCustomerAuthMode("signup");
                 setCustomerProfileOpen(true);
+                void loadTelegramCustomerAccount();
               }
             }}
           >
