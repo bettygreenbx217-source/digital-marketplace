@@ -457,3 +457,14 @@ body{background:#101216;color:#f4f5f7}
 
 .reseller-entry-link{color:#b7f36b;text-decoration:none;font-size:10px;font-weight:800;white-space:nowrap;margin-left:8px}
 @media(max-width:560px){.reseller-entry-link{font-size:9px;margin-left:2px}}
+
+
+/* Admin reseller management */
+.pm-reseller-admin{max-width:980px;margin:24px auto 0;padding:20px;border:1px solid #ffffff18;border-radius:17px;background:#111923;color:#edf3f8}
+.pm-reseller-admin-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.pm-reseller-admin-head h2{font:600 23px "Space Grotesk";margin:6px 0}.pm-reseller-admin-head p,.pm-reseller-help{color:#8f9daf;font-size:10px;line-height:1.5}
+.pm-reseller-admin-head button,.pm-reseller-actions button,.pm-reseller-product-row>button{padding:8px 11px;border:1px solid #ffffff20;border-radius:8px;background:#20382c;color:#caff9b;font-size:10px;font-weight:800;cursor:pointer}
+.pm-reseller-admin-block{margin-top:18px;padding:14px;border:1px solid #ffffff12;border-radius:12px;background:#ffffff05}.pm-reseller-admin-block h3{margin:0 0 12px;font:600 15px "Space Grotesk"}
+.pm-reseller-admin-block article{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #ffffff12}.pm-reseller-admin-block article>div:first-child{display:grid;gap:5px;min-width:0}.pm-reseller-admin-block article b{font-size:11px}.pm-reseller-admin-block article small{color:#8f9daf;font-size:9px;overflow-wrap:anywhere}.pm-reseller-admin-block article p{color:#aab7c4;font-size:10px;line-height:1.5;margin:2px 0}
+.pm-reseller-actions{display:flex;gap:6px;flex-wrap:wrap}.pm-reseller-actions button.danger{background:#49272a;color:#ffc0c0;border-color:#754044}.pm-reseller-state{width:max-content;padding:4px 8px;border-radius:20px;background:#ffffff12;color:#dce5ed;font-size:8px;text-transform:uppercase}.pm-reseller-state.approved,.pm-reseller-state.paid{background:#61d59a1c;color:#85e5b2}.pm-reseller-state.pending,.pm-reseller-state.reviewing{background:#d9a4411c;color:#f1c46e}.pm-reseller-state.rejected{background:#ef77771c;color:#ff9b9b}
+.pm-reseller-product-row>div:first-child{flex:1}.pm-reseller-product-row label{display:grid;gap:5px;color:#9eabb9;font-size:9px}.pm-reseller-product-row label input[type=number]{width:90px;padding:8px;border:1px solid #ffffff20;border-radius:7px;background:#0b121c;color:#f4f6f8}.pm-reseller-product-row .pm-reseller-toggle{display:flex;align-items:center;gap:5px}.pm-reseller-empty{padding:12px;color:#8f9daf;font-size:10px}
+@media(max-width:560px){.pm-reseller-admin{padding:14px;margin-top:18px}.pm-reseller-admin-head h2{font-size:20px}.pm-reseller-admin-block{padding:10px}.pm-reseller-admin-block article{align-items:flex-start;flex-direction:column}.pm-reseller-product-row{display:grid;grid-template-columns:1fr 1fr}.pm-reseller-product-row>div:first-child{grid-column:1/-1}.pm-reseller-actions{width:100%}.pm-reseller-actions button{flex:1}}
