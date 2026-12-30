@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
@@ -44,6 +44,138 @@ export default function App() {
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
   useEffect(() => { window.localStorage.setItem("plugmarket-language", language); }, [language]);
+
+  const originalTextNodes = useRef(new WeakMap<Node, string>());
+  const translatedTextNodes = useRef(new WeakMap<Node, string>());
+  const originalAttributes = useRef(new WeakMap<Element, Record<string, string>>());
+  const translatedAttributes = useRef(new WeakMap<Element, Record<string, string>>());
+
+  // Translate every customer-facing text node, including new catalog content,
+  // while keeping the original English text so language switching is reversible.
+  useEffect(() => {
+    const cacheKey = "plugmarket-auto-translation-cache-v1";
+    let cache: Record<string, string> = {};
+    try { cache = JSON.parse(window.localStorage.getItem(cacheKey) || "{}"); } catch { cache = {}; }
+    let stopped = false;
+    const pending = new Map<string, Array<(value: string) => void>>();
+    let translating = false;
+    const languageCode = language === "fr" ? "fr" : language === "es" ? "es" : "en";
+
+    const translate = (source: string): Promise<string> => {
+      const clean = source.trim();
+      if (!clean || languageCode === "en" || clean.length > 480) return Promise.resolve(source);
+      const key = languageCode + "|" + clean;
+      if (cache[key]) return Promise.resolve(cache[key]);
+      return new Promise((resolve) => {
+        const waiters = pending.get(key) || [];
+        waiters.push(resolve);
+        pending.set(key, waiters);
+        void processQueue();
+      });
+    };
+
+    async function processQueue() {
+      if (translating || stopped) return;
+      translating = true;
+      while (pending.size && !stopped) {
+        const [key, waiters] = pending.entries().next().value as [string, Array<(value: string) => void>];
+        pending.delete(key);
+        const source = key.slice(3);
+        let result = source;
+        try {
+          const params = new URLSearchParams({ q: source, langpair: "en|" + languageCode });
+          const response = await fetch("https://api.mymemory.translated.net/get?" + params.toString());
+          if (response.ok) {
+            const data = await response.json();
+            if (Number(data?.responseStatus) === 200 && typeof data?.responseData?.translatedText === "string") {
+              const decoded = document.createElement("textarea");
+              decoded.innerHTML = data.responseData.translatedText;
+              result = decoded.value || source;
+            }
+          }
+        } catch {
+          result = source;
+        }
+        if (result !== source) {
+          cache[key] = result;
+          try { window.localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch { /* cache is optional */ }
+        }
+        waiters.forEach(resolve => resolve(result));
+      }
+      translating = false;
+    }
+
+    const excluded = (node: Node): boolean => {
+      const parent = node.parentElement;
+      return !parent || Boolean(parent.closest("script,style,textarea,input,select,option,code,.brand,.admin-panel,.admin-overlay"));
+    };
+
+    const translateNode = async (node: Text) => {
+      if (excluded(node)) return;
+      const current = node.nodeValue || "";
+      let original = originalTextNodes.current.get(node);
+      if (original === undefined) {
+        original = current;
+        originalTextNodes.current.set(node, original);
+      }
+      if (languageCode === "en") {
+        if (current !== original) node.nodeValue = original;
+        translatedTextNodes.current.set(node, original);
+        return;
+      }
+      if (!original.trim() || translatedTextNodes.current.get(node) === current) return;
+      const result = await translate(original);
+      if (!stopped && node.isConnected && (node.nodeValue === original || node.nodeValue === translatedTextNodes.current.get(node))) {
+        node.nodeValue = result;
+        translatedTextNodes.current.set(node, result);
+      }
+    };
+
+    const translateAttributes = async (element: Element) => {
+      if (element.closest("script,style,.brand,.admin-panel,.admin-overlay")) return;
+      const names = ["placeholder", "aria-label", "title"];
+      let originals = originalAttributes.current.get(element);
+      if (!originals) { originals = {}; originalAttributes.current.set(element, originals); }
+      let applied = translatedAttributes.current.get(element);
+      if (!applied) { applied = {}; translatedAttributes.current.set(element, applied); }
+      for (const name of names) {
+        const current = element.getAttribute(name);
+        if (current === null) continue;
+        if (originals[name] === undefined) originals[name] = current;
+        if (languageCode === "en") {
+          if (current !== originals[name]) element.setAttribute(name, originals[name]);
+          applied[name] = originals[name];
+        } else if (current !== applied[name]) {
+          const result = await translate(originals[name]);
+          if (!stopped && element.isConnected && (element.getAttribute(name) === originals[name] || element.getAttribute(name) === applied[name])) {
+            element.setAttribute(name, result);
+            applied[name] = result;
+          }
+        }
+      }
+    };
+
+    const scan = (root: Node) => {
+      if (root.nodeType === Node.TEXT_NODE) { void translateNode(root as Text); return; }
+      if (root.nodeType === Node.ELEMENT_NODE) void translateAttributes(root as Element);
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      let node: Node | null;
+      while ((node = walker.nextNode())) void translateNode(node as Text);
+      if (root instanceof Element) root.querySelectorAll("*").forEach(element => void translateAttributes(element));
+    };
+
+    scan(document.body);
+    const observer = new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === "characterData" && record.target instanceof Text) void translateNode(record.target);
+        record.addedNodes.forEach(node => scan(node));
+        if (record.type === "attributes" && record.target instanceof Element) void translateAttributes(record.target);
+      }
+    });
+    observer.observe(document.body, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label", "title"] });
+    return () => { stopped = true; observer.disconnect(); };
+  }, [language]);
+
   const languageSelector = <label className="language-pill" style={{display:"inline-flex",alignItems:"center",gap:6}} aria-label="Language"><span aria-hidden="true">🌐</span><select aria-label="Language" value={language} onChange={(event) => setLanguage(event.target.value as Language)} style={{border:0,background:"transparent",color:"inherit",fontWeight:700,outline:"none"}}><option value="en" style={{color:"#111"}}>🇬🇧 English</option><option value="fr" style={{color:"#111"}}>🇫🇷 Français</option><option value="es" style={{color:"#111"}}>🇪🇸 Español</option></select></label>;
   const [products, setProducts] = useState<Product[]>([]);
   const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
