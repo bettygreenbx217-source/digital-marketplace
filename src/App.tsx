@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
 import GrowthDashboard from "./pages/GrowthDashboard";
+import ResellerDashboard from "./pages/ResellerDashboard";
 import CategoryIcon from "./components/CategoryIcon";
 
 type Language = "en" | "fr" | "es";
@@ -44,8 +45,10 @@ export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
+  if (currentPath === "/reseller" || currentPath === "/reseller/dashboard") return <ResellerDashboard />;
   const growthRoute = currentPath.match(/^\/grow\/(seller|affiliate|partner|advertiser|logistics)$/);
   if (growthRoute) return <GrowthDashboard program={growthRoute[1] as "seller" | "affiliate" | "partner" | "advertiser" | "logistics"} />;
+  const [referralCode] = useState(() => { const params = new URLSearchParams(window.location.search); const incoming = (params.get("ref") || "").trim().toUpperCase(); if (incoming) window.localStorage.setItem("plugmarket-referral-code", incoming); return incoming || window.localStorage.getItem("plugmarket-referral-code") || ""; });
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
   useEffect(() => { window.localStorage.setItem("plugmarket-language", language); }, [language]);
@@ -514,7 +517,7 @@ export default function App() {
       const result = await supabase.functions.invoke("submit-order", { body: {
         product_id: checkoutProduct.id, sub_product_id: checkoutService?.id ?? null, customer_name: checkoutName, customer_email: checkoutEmail,
         customer_phone: checkoutPhone, payment_method: paymentMethod, payment_reference: paymentReference,
-        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData
+        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData, referral_code: referralCode
       }});
       if (result.error) throw result.error;
       if (!result.data?.success) throw new Error(result.data?.error || "Order submission failed.");
