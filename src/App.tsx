@@ -206,6 +206,16 @@ export default function App() {
   const [checkoutBusy, setCheckoutBusy] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState("");
+  const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
+  const [customerAuthMode, setCustomerAuthMode] = useState<"signup" | "login">("signup");
+  const [customerFullName, setCustomerFullName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPassword, setCustomerPassword] = useState("");
+  const [customerBusy, setCustomerBusy] = useState(false);
+  const [customerMessage, setCustomerMessage] = useState("");
+  const [customerProfile, setCustomerProfile] = useState<{ full_name: string; phone: string }>({ full_name: "", phone: "" });
+  const [customerOrders, setCustomerOrders] = useState<Array<{ id: string; order_number: string; total_amount: number; status: string; payment_status: string; created_at: string }>>([]);
 
   useEffect(() => {
     const webApp = (window as Window & {
@@ -349,6 +359,93 @@ export default function App() {
         ? current.some((item) => item.id === product.id) ? current : [{ ...product, status }, ...current]
         : current.filter((item) => item.id !== product.id));
     }
+  }
+
+  useEffect(() => {
+    if (!sessionUser) {
+      setCustomerProfile({ full_name: "", phone: "" });
+      setCustomerOrders([]);
+      return;
+    }
+    let active = true;
+    (async () => {
+      const [profileResult, orderResult] = await Promise.all([
+        supabase.from("profiles").select("full_name,phone").eq("id", sessionUser.id).maybeSingle(),
+        supabase.from("orders").select("id,order_number,total_amount,status,payment_status,created_at").eq("user_id", sessionUser.id).order("created_at", { ascending: false }).limit(30)
+      ]);
+      if (!active) return;
+      if (profileResult.data) {
+        const profile = { full_name: profileResult.data.full_name || "", phone: profileResult.data.phone || "" };
+        setCustomerProfile(profile);
+        setCheckoutName(profile.full_name);
+        setCheckoutEmail(sessionUser.email || "");
+        setCheckoutPhone(profile.phone);
+      }
+      if (!orderResult.error) setCustomerOrders((orderResult.data || []) as typeof customerOrders);
+    })();
+    return () => { active = false; };
+  }, [sessionUser?.id, sessionUser?.email]);
+
+  async function handleCustomerAuth(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setCustomerBusy(true);
+    setCustomerMessage("");
+    try {
+      if (customerAuthMode === "signup") {
+        if (customerPassword.length < 8) throw new Error("Use a password with at least 8 characters.");
+        const { data, error } = await supabase.auth.signUp({
+          email: customerEmail.trim(),
+          password: customerPassword,
+          options: { data: { full_name: customerFullName.trim(), phone: customerPhone.trim() } }
+        });
+        if (error) throw error;
+        if (data.session?.user) {
+          await supabase.from("profiles").upsert({ id: data.session.user.id, full_name: customerFullName.trim(), phone: customerPhone.trim(), updated_at: new Date().toISOString() });
+          setCustomerMessage("Your account is ready.");
+          setCustomerProfileOpen(false);
+        } else {
+          setCustomerMessage("Account created. Check your email to confirm your account, then sign in.");
+          setCustomerAuthMode("login");
+        }
+      } else {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: customerEmail.trim(), password: customerPassword });
+        if (error) throw error;
+        if (data.user) {
+          setCustomerProfileOpen(false);
+          setCustomerMessage("");
+        }
+      }
+    } catch (error) {
+      setCustomerMessage(error instanceof Error ? error.message : "We couldn't complete that request. Please try again.");
+    } finally {
+      setCustomerBusy(false);
+    }
+  }
+
+  async function saveCustomerProfile(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!sessionUser) return;
+    setCustomerBusy(true);
+    setCustomerMessage("");
+    const { error } = await supabase.from("profiles").upsert({
+      id: sessionUser.id,
+      full_name: customerProfile.full_name.trim(),
+      phone: customerProfile.phone.trim(),
+      updated_at: new Date().toISOString()
+    });
+    if (error) setCustomerMessage(error.message);
+    else {
+      setCustomerMessage("Your profile has been saved.");
+      setCheckoutName(customerProfile.full_name.trim());
+      setCheckoutPhone(customerProfile.phone.trim());
+    }
+    setCustomerBusy(false);
+  }
+
+  async function signOutCustomer() {
+    await supabase.auth.signOut();
+    setCustomerProfileOpen(false);
+    setCustomerMessage("");
   }
 
   const checkoutParams = new URLSearchParams(window.location.search);
@@ -695,6 +792,56 @@ export default function App() {
         </div>
       )}
 
+      {customerProfileOpen && (
+        <div className="admin-overlay" onClick={() => setCustomerProfileOpen(false)}>
+          <section className="customer-account-panel" role="dialog" aria-modal="true" aria-label="Customer account" onClick={(event) => event.stopPropagation()}>
+            <div className="admin-panel-head">
+              <div><span className="eyebrow">PLUGMARKET CUSTOMER</span><h2>{sessionUser ? "My account" : customerAuthMode === "signup" ? "Create your account" : "Welcome back"}</h2></div>
+              <button className="admin-close" onClick={() => setCustomerProfileOpen(false)} aria-label="Close">×</button>
+            </div>
+            {sessionUser ? (
+              <>
+                <div className="customer-account-identity"><span className="customer-account-avatar">{(customerProfile.full_name || sessionUser.email || "P").slice(0,1).toUpperCase()}</span><div><strong>{customerProfile.full_name || "PlugMarket customer"}</strong><small>{sessionUser.email}</small></div></div>
+                <form className="admin-form" onSubmit={saveCustomerProfile}>
+                  <h3>Personal information</h3>
+                  <label>Full name<input value={customerProfile.full_name} onChange={(event) => setCustomerProfile({ ...customerProfile, full_name: event.target.value })} required autoComplete="name" /></label>
+                  <label>Phone number<input type="tel" value={customerProfile.phone} onChange={(event) => setCustomerProfile({ ...customerProfile, phone: event.target.value })} autoComplete="tel" /></label>
+                  <label>Email address<input type="email" value={sessionUser.email || ""} disabled /></label>
+                  <button className="admin-primary" disabled={customerBusy}>{customerBusy ? "Saving…" : "Save profile"}</button>
+                </form>
+                <div className="customer-orders">
+                  <div className="customer-orders-heading"><h3>My orders</h3><span>{customerOrders.length}</span></div>
+                  {customerOrders.length ? customerOrders.map((order) => (
+                    <article className="customer-order-row" key={order.id}>
+                      <div><strong>#{order.order_number}</strong><small>{new Date(order.created_at).toLocaleDateString()}</small></div>
+                      <div className="customer-order-meta"><strong>{money(Number(order.total_amount))}</strong><small>{order.payment_status || order.status}</small></div>
+                    </article>
+                  )) : <p className="admin-muted">Your orders will appear here after you place an order while signed in.</p>}
+                </div>
+                <button className="customer-signout" onClick={() => void signOutCustomer()}>Sign out</button>
+              </>
+            ) : (
+              <>
+                <p className="customer-account-intro">{customerAuthMode === "signup" ? "Create an account to save your details and keep track of your orders." : "Sign in to view your saved details and orders."}</p>
+                <form className="admin-form" onSubmit={handleCustomerAuth}>
+                  {customerAuthMode === "signup" && <>
+                    <label>Full name<input value={customerFullName} onChange={(event) => setCustomerFullName(event.target.value)} required autoComplete="name" /></label>
+                    <label>Phone number<input type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} required autoComplete="tel" /></label>
+                  </>}
+                  <label>Email address<input type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} required autoComplete="email" /></label>
+                  <label>Password<input type="password" value={customerPassword} onChange={(event) => setCustomerPassword(event.target.value)} required minLength={8} autoComplete={customerAuthMode === "signup" ? "new-password" : "current-password"} /></label>
+                  <button className="admin-primary" disabled={customerBusy}>{customerBusy ? "Please wait…" : customerAuthMode === "signup" ? "Create account" : "Sign in"}</button>
+                </form>
+                <button className="customer-auth-switch" onClick={() => { setCustomerAuthMode(customerAuthMode === "signup" ? "login" : "signup"); setCustomerMessage(""); }}>
+                  {customerAuthMode === "signup" ? "Already have an account? Sign in" : "New to PlugMarket? Create an account"}
+                </button>
+              </>
+            )}
+            {customerMessage && <p className="admin-message" role="status">{customerMessage}</p>}
+          </section>
+        </div>
+      )}
+
       <section className="seller-banner">
         <div><span className="eyebrow">GROW WITH US</span><h2>Have a service to offer?</h2><p>Seller onboarding will open after verification is ready.</p></div>
         <span className="seller-arrow">↗</span>
@@ -708,8 +855,14 @@ export default function App() {
             onClick={() => {
               setActiveTab(tab);
               if (tab === "Catalog" || tab === "Search") document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
-              if (tab === "Favorites" || tab === "Profile") {
-                window.alert(`${tab} will be available after customer accounts are connected.`);
+              if (tab === "Profile") {
+                setCustomerAuthMode("signup");
+                setCustomerProfileOpen(true);
+              }
+              if (tab === "Favorites") {
+                setCustomerMessage("Sign in to save your favourite products.");
+                setCustomerAuthMode("signup");
+                setCustomerProfileOpen(true);
               }
             }}
           >
