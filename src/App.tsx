@@ -3,6 +3,7 @@ import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
 import ResellerDashboard from "./pages/ResellerDashboard";
+import ResellerStorefront from "./pages/ResellerStorefront";
 import CategoryIcon from "./components/CategoryIcon";
 
 type Language = "en" | "fr" | "es";
@@ -45,6 +46,7 @@ export default function App() {
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
   if (currentPath === "/reseller" || currentPath === "/reseller/dashboard") return <ResellerDashboard />;
+  if (currentPath.startsWith("/store/")) return <ResellerStorefront slug={decodeURIComponent(currentPath.slice("/store/".length))} />;
   const legacyGrowthRoute = currentPath.startsWith("/grow/");
   if (legacyGrowthRoute) return <ResellerDashboard />;
   const [referralCode] = useState(() => { const params = new URLSearchParams(window.location.search); const incoming = (params.get("ref") || "").trim().toUpperCase(); if (incoming) window.localStorage.setItem("plugmarket-referral-code", incoming); return incoming || window.localStorage.getItem("plugmarket-referral-code") || ""; });
@@ -212,6 +214,8 @@ export default function App() {
   const [paymentReference, setPaymentReference] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [resellerCheckout, setResellerCheckout] = useState<{reseller_id:string;retail_price:number;quantity:number}|null>(null);
+  const [resellerCheckoutLoading, setResellerCheckoutLoading] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState("");
   const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
@@ -432,6 +436,20 @@ export default function App() {
   const checkoutServiceId = checkoutParams.get("service");
   const isCheckoutRoute = window.location.pathname.replace(/\/+$/, "") === "/checkout";
   const checkoutProduct = products.find((product) => product.id === checkoutProductId);
+  const resellerCheckoutId = checkoutParams.get("reseller_id");
+  useEffect(() => {
+    let active = true;
+    if (!isCheckoutRoute || !resellerCheckoutId || !checkoutProductId) { setResellerCheckout(null); return; }
+    setResellerCheckoutLoading(true);
+    supabase.from("reseller_inventory").select("reseller_id,quantity,retail_price,products(recommended_retail_price,price)").eq("reseller_id", resellerCheckoutId).eq("product_id", checkoutProductId).maybeSingle().then(({data,error}) => {
+      if (!active) return;
+      if (error || !data || Number(data.quantity) < 1) setResellerCheckout(null);
+      else { const productData = Array.isArray(data.products) ? data.products[0] : data.products; setResellerCheckout({reseller_id:data.reseller_id,quantity:Number(data.quantity),retail_price:Number(data.retail_price ?? productData?.recommended_retail_price ?? productData?.price ?? 0)}); }
+      setResellerCheckoutLoading(false);
+    });
+    return () => { active = false; };
+  }, [isCheckoutRoute,resellerCheckoutId,checkoutProductId]);
+  const checkoutPrice = checkoutService ? Number(checkoutService.price) : resellerCheckoutId ? Number(resellerCheckout?.retail_price ?? checkoutProduct?.price ?? 0) : Number(checkoutProduct?.price ?? 0);
   const checkoutService = subProducts.find((service) => service.id === checkoutServiceId && service.product_id === checkoutProductId);
 
   const categoryNames = ["All", ...categories.map((category) => category.name)];
@@ -489,7 +507,7 @@ export default function App() {
       const result = await supabase.functions.invoke("submit-order", { body: {
         product_id: checkoutProduct.id, sub_product_id: checkoutService?.id ?? null, customer_name: checkoutName, customer_email: checkoutEmail,
         customer_phone: checkoutPhone, payment_method: paymentMethod, payment_reference: paymentReference,
-        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData, referral_code: referralCode
+        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData, referral_code: referralCode, reseller_id: resellerCheckoutId
       }});
       if (result.error) throw result.error;
       if (!result.data?.success) throw new Error(result.data?.error || "Order submission failed.");
@@ -515,8 +533,8 @@ export default function App() {
           <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>{t("Checkout")}</h1>
           {loading ? <p style={{ color: "#aeb7c4" }}>Loading your selected product…</p> :
             loadError ? <p style={{ color: "#ffb4b4" }}>{loadError}</p> :
-            (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService)) ? <div>
-              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : "This product has separate services. Please return and choose the service you want."}</p>
+            (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || (resellerCheckoutId && (resellerCheckoutLoading || !resellerCheckout))) ? <div>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : resellerCheckoutId ? "This reseller does not currently have this product in stock. Return to the store and choose another product." : "This product has separate services. Please return and choose the service you want."}</p>
               <a className="hero-link" href="/">{t("Back to PlugMarket")}</a>
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
@@ -526,7 +544,7 @@ export default function App() {
               <p style={{color:"#aeb7c4",fontSize:12}}>Quality: {checkoutService?.quality ?? checkoutProduct.quality} · Stock: {checkoutService ? checkoutService.stock_quantity ?? "Unlimited" : checkoutProduct.stock_quantity ?? "Unlimited"} · Slots: {checkoutService ? checkoutService.available_slots ?? "Unlimited" : checkoutProduct.slots_available ?? "Unlimited"}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0", marginTop: 16, borderTop: "1px solid #ffffff18", borderBottom: "1px solid #ffffff18" }}>
                 <span style={{ color: "#aeb7c4" }}>Total</span>
-                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutService?.price ?? checkoutProduct.price))}</strong>
+                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(checkoutPrice)}</strong>
               </div>
 
               {!submittedOrder ? <form onSubmit={handleCheckoutSubmit} style={{ display: "grid", gap: 13, marginTop: 22 }}>
@@ -851,7 +869,7 @@ export default function App() {
         <div>
           <span className="eyebrow">PLUG MARKET RESELLER NETWORK</span>
           <h2>Start selling without holding stock.</h2>
-          <p>Choose products, share your personal links, earn fixed commissions and track every sale from your reseller dashboard.</p>
+          <p>Buy products at wholesale prices, set your selling price, manage your stock and run your own online store.</p>
           <a className="hero-link" href="/reseller">Become a reseller <span aria-hidden="true">↗</span></a>
         </div>
         <span className="seller-arrow" aria-hidden="true">↗</span>
