@@ -412,21 +412,25 @@ export default function App() {
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
   const visibleProducts = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
+    const normalizeSearchText = (value: string) =>
+      value.normalize("NFD").replace(/[\\u0300-\\u036f]/g, "").toLocaleLowerCase().replace(/[^\\p{L}\\p{N}]+/gu, " ").trim();
+    const queryTokens = normalizeSearchText(search).split(/\\s+/).filter(Boolean);
     return products.filter((product) => {
       const productCategory = product.category?.[0]?.name ?? "Other";
       const category = categories.find((item) => item.id === product.category_id);
       const services = subProducts.filter((service) => service.product_id === product.id);
-      const matchesCategory = activeCategory === "All" || productCategory === activeCategory;
-      const searchableText = [
+      const searchableText = normalizeSearchText([
         product.name,
         product.description ?? "",
         productCategory,
+        category?.name ?? "",
         category?.slug ?? "",
         product.subcategory?.[0]?.name ?? "",
         ...services.flatMap((service) => [service.name, service.description ?? ""]),
-      ].join(" ").toLocaleLowerCase();
-      return matchesCategory && (!query || searchableText.includes(query));
+      ].join(" "));
+      const matchesSearch = queryTokens.length === 0 || queryTokens.every((token) => searchableText.includes(token));
+      const matchesCategory = queryTokens.length > 0 || activeCategory === "All" || productCategory === activeCategory;
+      return matchesCategory && matchesSearch;
     });
   }, [products, subProducts, categories, activeCategory, search]);
 
@@ -810,6 +814,7 @@ export default function App() {
             onClick={() => {
               setActiveTab(tab);
               if (tab === "Catalog" || tab === "Search") {
+                if (tab === "Search") setActiveCategory("All");
                 document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
                 if (tab === "Search") window.setTimeout(() => searchInputRef.current?.focus(), 350);
               }
