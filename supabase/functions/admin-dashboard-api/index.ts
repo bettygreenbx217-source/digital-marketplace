@@ -166,6 +166,28 @@ Deno.serve(async (req: Request) => {
         data = await db("products?id=eq." + safeId(input.id), "PATCH", { status });
         break;
       }
+      case "reseller_stock_orders_load": {
+        const orders = await db("reseller_stock_orders?select=id,order_number,reseller_id,total_amount,status,payment_reference,receipt_url,admin_note,created_at,reseller:reseller_accounts(display_name,reseller_code)&order=created_at.desc&limit=200");
+        const enriched = await Promise.all(orders.map(async (order: Record<string, unknown>) => {
+          const items = await db("reseller_stock_order_items?select=id,product_name,unit_wholesale_price,quantity,line_total&stock_order_id=eq." + safeId(order.id));
+          return { ...order, items };
+        }));
+        data = enriched;
+        break;
+      }
+      case "reseller_stock_order_update": {
+        const id = safeId(input.id);
+        const decision = String(input.decision ?? "");
+        if (!["approved", "rejected"].includes(decision)) throw new Error("Choose approve or reject.");
+        const current = await db("reseller_stock_orders?select=id,status&id=eq." + id);
+        if (!current.length) throw new Error("Wholesale order not found.");
+        if (current[0].status !== "payment_submitted") throw new Error("Only orders with a submitted payment reference can be reviewed.");
+        data = await db("reseller_stock_orders?id=eq." + id, "PATCH", {
+          status: decision,
+          admin_note: String(input.admin_note ?? "").trim().slice(0, 500) || null
+        });
+        break;
+      }
       case "sales_analytics": {
         const [orders, items] = await Promise.all([
           db("orders?select=id,status,payment_status,total_amount,currency,created_at&order=created_at.desc&limit=5000"),
