@@ -146,7 +146,12 @@ for each row execute function public.apply_reseller_stock_order();
 create index if not exists reseller_inventory_owner_idx on public.reseller_inventory(reseller_id, updated_at desc);
 create index if not exists reseller_stock_orders_owner_idx on public.reseller_stock_orders(reseller_id, created_at desc);
 
+create policy "Resellers update own retail prices" on public.reseller_inventory
+  for update to authenticated using (reseller_id = (select auth.uid()))
+  with check (reseller_id = (select auth.uid()));
+
 grant select on public.reseller_stores, public.reseller_inventory, public.reseller_stock_orders, public.reseller_stock_order_items to authenticated;
+grant update (retail_price) on public.reseller_inventory to authenticated;
 grant select on public.reseller_stores to anon;
 grant insert, update on public.reseller_stores to authenticated;
 grant select, insert, update on public.reseller_stock_orders to authenticated;
