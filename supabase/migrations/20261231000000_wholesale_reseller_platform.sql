@@ -1,0 +1,153 @@
+-- Plug Market wholesale reseller foundation.
+-- This migration is intentionally committed to the feature branch only; it is not applied to production.
+alter table public.products
+  add column if not exists wholesale_price numeric(12,2),
+  add column if not exists recommended_retail_price numeric(12,2);
+
+update public.products
+set recommended_retail_price = coalesce(recommended_retail_price, price)
+where recommended_retail_price is null;
+
+alter table public.products
+  add constraint products_wholesale_price_nonnegative
+    check (wholesale_price is null or wholesale_price >= 0),
+  add constraint products_retail_price_nonnegative
+    check (recommended_retail_price is null or recommended_retail_price >= 0);
+
+create table if not exists public.reseller_stores (
+  reseller_id uuid primary key references public.reseller_accounts(user_id) on delete cascade,
+  store_name text not null,
+  slug text not null unique,
+  is_published boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint reseller_store_slug_format check (slug ~ '^[a-z0-9][a-z0-9-]{2,39}$')
+);
+alter table public.reseller_stores enable row level security;
+create policy "Owners read their store" on public.reseller_stores
+  for select to authenticated using (reseller_id = (select auth.uid()));
+create policy "Owners create their store" on public.reseller_stores
+  for insert to authenticated with check (
+    reseller_id = (select auth.uid()) and exists (
+      select 1 from public.reseller_accounts a
+      where a.user_id = (select auth.uid()) and a.status = 'approved'
+    )
+  );
+create policy "Owners update their store" on public.reseller_stores
+  for update to authenticated using (reseller_id = (select auth.uid()))
+  with check (reseller_id = (select auth.uid()));
+create policy "Public can view published reseller stores" on public.reseller_stores
+  for select to anon, authenticated using (is_published);
+create policy "Admins manage reseller stores" on public.reseller_stores
+  for all to authenticated using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+
+create table if not exists public.reseller_inventory (
+  id uuid primary key default gen_random_uuid(),
+  reseller_id uuid not null references public.reseller_accounts(user_id) on delete cascade,
+  product_id uuid not null references public.products(id) on delete restrict,
+  quantity integer not null default 0 check (quantity >= 0),
+  average_cost numeric(12,2) not null default 0 check (average_cost >= 0),
+  retail_price numeric(12,2),
+  updated_at timestamptz not null default now(),
+  unique (reseller_id, product_id),
+  check (retail_price is null or retail_price >= 0)
+);
+alter table public.reseller_inventory enable row level security;
+create policy "Resellers read own inventory" on public.reseller_inventory
+  for select to authenticated using (reseller_id = (select auth.uid()));
+create policy "Admins manage reseller inventory" on public.reseller_inventory
+  for all to authenticated using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+
+create table if not exists public.reseller_stock_orders (
+  id uuid primary key default gen_random_uuid(),
+  reseller_id uuid not null references public.reseller_accounts(user_id) on delete restrict,
+  order_number text not null unique default ('PMR-' || upper(substr(replace(gen_random_uuid()::text,'-',''),1,10))),
+  total_amount numeric(12,2) not null default 0 check (total_amount >= 0),
+  status text not null default 'pending' check (status in ('pending','payment_submitted','approved','rejected','cancelled')),
+  payment_reference text,
+  receipt_url text,
+  admin_note text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.reseller_stock_orders enable row level security;
+create policy "Resellers read own stock orders" on public.reseller_stock_orders
+  for select to authenticated using (reseller_id = (select auth.uid()));
+create policy "Approved resellers create stock orders" on public.reseller_stock_orders
+  for insert to authenticated with check (
+    reseller_id = (select auth.uid()) and status = 'pending' and exists (
+      select 1 from public.reseller_accounts a
+      where a.user_id = (select auth.uid()) and a.status = 'approved'
+    )
+  );
+create policy "Resellers submit payment reference" on public.reseller_stock_orders
+  for update to authenticated using (reseller_id = (select auth.uid()) and status = 'pending')
+  with check (reseller_id = (select auth.uid()) and status = 'payment_submitted');
+create policy "Admins manage reseller stock orders" on public.reseller_stock_orders
+  for all to authenticated using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+
+create table if not exists public.reseller_stock_order_items (
+  id uuid primary key default gen_random_uuid(),
+  stock_order_id uuid not null references public.reseller_stock_orders(id) on delete cascade,
+  product_id uuid not null references public.products(id) on delete restrict,
+  product_name text not null,
+  unit_wholesale_price numeric(12,2) not null check (unit_wholesale_price >= 0),
+  quantity integer not null check (quantity > 0),
+  line_total numeric(12,2) not null check (line_total >= 0),
+  created_at timestamptz not null default now()
+);
+alter table public.reseller_stock_order_items enable row level security;
+create policy "Resellers read own stock order items" on public.reseller_stock_order_items
+  for select to authenticated using (exists (
+    select 1 from public.reseller_stock_orders o
+    where o.id = stock_order_id and o.reseller_id = (select auth.uid())
+  ));
+create policy "Resellers add items to own pending orders" on public.reseller_stock_order_items
+  for insert to authenticated with check (exists (
+    select 1 from public.reseller_stock_orders o
+    where o.id = stock_order_id and o.reseller_id = (select auth.uid()) and o.status = 'pending'
+  ));
+create policy "Admins manage reseller stock order items" on public.reseller_stock_order_items
+  for all to authenticated using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+
+create or replace function public.apply_reseller_stock_order()
+returns trigger language plpgsql security invoker set search_path = ''
+as $$
+begin
+  if new.status = 'approved' and old.status is distinct from 'approved' then
+    insert into public.reseller_inventory (reseller_id, product_id, quantity, average_cost, retail_price, updated_at)
+    select new.reseller_id, i.product_id, i.quantity, i.unit_wholesale_price,
+           p.recommended_retail_price, now()
+    from public.reseller_stock_order_items i
+    join public.products p on p.id = i.product_id
+    where i.stock_order_id = new.id
+    on conflict (reseller_id, product_id) do update
+      set quantity = public.reseller_inventory.quantity + excluded.quantity,
+          average_cost = case
+            when public.reseller_inventory.quantity + excluded.quantity = 0 then excluded.average_cost
+            else ((public.reseller_inventory.quantity * public.reseller_inventory.average_cost)
+              + (excluded.quantity * excluded.average_cost))
+              / (public.reseller_inventory.quantity + excluded.quantity)
+          end,
+          updated_at = now();
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists reseller_stock_order_approved on public.reseller_stock_orders;
+create trigger reseller_stock_order_approved
+after update of status on public.reseller_stock_orders
+for each row execute function public.apply_reseller_stock_order();
+
+create index if not exists reseller_inventory_owner_idx on public.reseller_inventory(reseller_id, updated_at desc);
+create index if not exists reseller_stock_orders_owner_idx on public.reseller_stock_orders(reseller_id, created_at desc);
+
+grant select on public.reseller_stores, public.reseller_inventory, public.reseller_stock_orders, public.reseller_stock_order_items to authenticated;
+grant select on public.reseller_stores to anon;
+grant insert, update on public.reseller_stores to authenticated;
+grant select, insert, update on public.reseller_stock_orders to authenticated;
+grant select, insert on public.reseller_stock_order_items to authenticated;
