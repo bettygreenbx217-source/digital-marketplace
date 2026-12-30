@@ -62,7 +62,7 @@ Deno.serve(async (req: Request) => {
     if (!binary.length || binary.length > 5 * 1024 * 1024) return json({ error: "Receipt must be smaller than 5 MB." }, 400);
 
     const { data: product, error: productError } = await admin.from("products")
-      .select("id,name,price,stock_quantity,slots_available,status").eq("id", product_id).single();
+      .select("id,name,price,recommended_retail_price,stock_quantity,slots_available,status").eq("id", product_id).single();
     if (productError || !product || product.status !== "active") return json({ error: "This product is not available." }, 404);
 
     let selectedName = product.name;
