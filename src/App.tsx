@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
+import GrowthDashboard from "./pages/GrowthDashboard";
 import CategoryIcon from "./components/CategoryIcon";
 
 type Language = "en" | "fr" | "es";
@@ -43,6 +44,8 @@ export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
+  const growthRoute = currentPath.match(/^\\/grow\\/(seller|affiliate|partner|advertiser|logistics)$/);
+  if (growthRoute) return <GrowthDashboard program={growthRoute[1] as "seller" | "affiliate" | "partner" | "advertiser" | "logistics"} />;
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
   useEffect(() => { window.localStorage.setItem("plugmarket-language", language); }, [language]);
@@ -887,6 +890,7 @@ export default function App() {
         <section className="growth-modal" role="dialog" aria-modal="true" aria-labelledby="growth-form-title" onClick={(event) => event.stopPropagation()}>
           <div className="admin-panel-head"><div><span className="eyebrow">GROW WITH PLUGMARKET</span><h2 id="growth-form-title">{({seller:"Seller application",affiliate:"Affiliate application",partner:"Partnership application",advertiser:"Advertising enquiry",logistics:"Logistics partner application"} as const)[growthType]}</h2></div><button className="admin-close" onClick={() => setGrowthType(null)} aria-label="Close">×</button></div>
           <p className="growth-form-intro">Tell us a little about yourself. Applications are reviewed by the PlugMarket team before any account or partnership is activated.</p>
+          <a className="growth-dashboard-preview-link" href={"/grow/" + growthType}>Preview the dedicated dashboard for this program ↗</a>
           <form className="admin-form" onSubmit={submitGrowthApplication}>
             <label>Full name<input required minLength={2} maxLength={100} value={growthForm.full_name} onChange={e => setGrowthForm({...growthForm,full_name:e.target.value})} autoComplete="name"/></label>
             <label>Business or brand name <span>(optional)</span><input maxLength={120} value={growthForm.business_name} onChange={e => setGrowthForm({...growthForm,business_name:e.target.value})}/></label>
