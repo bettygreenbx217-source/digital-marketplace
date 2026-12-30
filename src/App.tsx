@@ -124,7 +124,7 @@ export default function App() {
         return;
       }
       if (!original.trim() || translatedTextNodes.current.get(node) === current) return;
-      if (Object.values(translations[language]).includes(original)) { translatedTextNodes.current.set(node, current); return; }
+      if (Object.values(translations).some((dictionary) => Object.values(dictionary).includes(original!))) { translatedTextNodes.current.set(node, current); return; }
       const result = await translate(original);
       if (!stopped && node.isConnected && (node.nodeValue === original || node.nodeValue === translatedTextNodes.current.get(node))) {
         node.nodeValue = result;
