@@ -59,6 +59,12 @@ create policy "Resellers read own inventory" on public.reseller_inventory
 create policy "Admins manage reseller inventory" on public.reseller_inventory
   for all to authenticated using ((select private.is_plugmarket_admin()))
   with check ((select private.is_plugmarket_admin()));
+create policy "Public can view stock in published reseller stores" on public.reseller_inventory
+  for select to anon, authenticated using (exists (
+    select 1 from public.reseller_stores s
+    where s.reseller_id = reseller_inventory.reseller_id and s.is_published
+  ));
+
 
 create table if not exists public.reseller_stock_orders (
   id uuid primary key default gen_random_uuid(),
@@ -142,6 +148,84 @@ drop trigger if exists reseller_stock_order_approved on public.reseller_stock_or
 create trigger reseller_stock_order_approved
 after update of status on public.reseller_stock_orders
 for each row execute function public.apply_reseller_stock_order();
+
+-- Reseller customer orders consume reseller-owned stock, not Plug Market warehouse stock.
+create or replace function public.sync_order_inventory()
+returns trigger
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $function$
+declare
+  item record;
+  changed_id uuid;
+begin
+  if new.payment_status = 'verified'
+     and old.payment_status is distinct from 'verified'
+     and (new.inventory_consumed_at is null or new.inventory_released_at is not null) then
+    for item in
+      select product_id, sub_product_id, quantity from public.order_items where order_id = new.id
+    loop
+      changed_id := null;
+      if new.reseller_id is not null then
+        update public.reseller_inventory
+        set quantity = quantity - item.quantity, updated_at = now()
+        where reseller_id = new.reseller_id and product_id = item.product_id
+          and quantity >= item.quantity
+        returning id into changed_id;
+      elsif item.sub_product_id is not null then
+        update public.sub_products
+        set stock_quantity = case when stock_quantity is null then null else stock_quantity - item.quantity end,
+            available_slots = case when available_slots is null then null else available_slots - item.quantity end,
+            updated_at = now()
+        where id = item.sub_product_id and status = 'active'
+          and (stock_quantity is null or stock_quantity >= item.quantity)
+          and (available_slots is null or available_slots >= item.quantity)
+        returning id into changed_id;
+      else
+        update public.products
+        set stock_quantity = case when stock_quantity is null then null else stock_quantity - item.quantity end,
+            slots_available = case when slots_available is null then null else slots_available - item.quantity end,
+            updated_at = now()
+        where id = item.product_id and status = 'active'
+          and (stock_quantity is null or stock_quantity >= item.quantity)
+          and (slots_available is null or slots_available >= item.quantity)
+        returning id into changed_id;
+      end if;
+      if changed_id is null then
+        raise exception 'Insufficient reseller stock or available product stock for one or more order items.';
+      end if;
+    end loop;
+    new.inventory_consumed_at := now();
+    new.inventory_released_at := null;
+  elsif new.inventory_consumed_at is not null and new.inventory_released_at is null
+    and (new.payment_status = 'rejected' or new.status in ('cancelled','refunded')) then
+    for item in
+      select product_id, sub_product_id, quantity from public.order_items where order_id = new.id
+    loop
+      if new.reseller_id is not null then
+        update public.reseller_inventory
+        set quantity = quantity + item.quantity, updated_at = now()
+        where reseller_id = new.reseller_id and product_id = item.product_id;
+      elsif item.sub_product_id is not null then
+        update public.sub_products
+        set stock_quantity = case when stock_quantity is null then null else stock_quantity + item.quantity end,
+            available_slots = case when available_slots is null then null else available_slots + item.quantity end,
+            updated_at = now()
+        where id = item.sub_product_id;
+      else
+        update public.products
+        set stock_quantity = case when stock_quantity is null then null else stock_quantity + item.quantity end,
+            slots_available = case when slots_available is null then null else slots_available + item.quantity end,
+            updated_at = now()
+        where id = item.product_id;
+      end if;
+    end loop;
+    new.inventory_released_at := now();
+  end if;
+  return new;
+end;
+$function$;
 
 create index if not exists reseller_inventory_owner_idx on public.reseller_inventory(reseller_id, updated_at desc);
 create index if not exists reseller_stock_orders_owner_idx on public.reseller_stock_orders(reseller_id, created_at desc);
