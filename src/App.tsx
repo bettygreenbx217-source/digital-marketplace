@@ -449,8 +449,8 @@ export default function App() {
     });
     return () => { active = false; };
   }, [isCheckoutRoute,resellerCheckoutId,checkoutProductId]);
-  const checkoutPrice = checkoutService ? Number(checkoutService.price) : resellerCheckoutId ? Number(resellerCheckout?.retail_price ?? checkoutProduct?.price ?? 0) : Number(checkoutProduct?.price ?? 0);
   const checkoutService = subProducts.find((service) => service.id === checkoutServiceId && service.product_id === checkoutProductId);
+  const checkoutPrice = checkoutService ? Number(checkoutService.price) : resellerCheckoutId ? Number(resellerCheckout?.retail_price ?? checkoutProduct?.price ?? 0) : Number(checkoutProduct?.price ?? 0);
 
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
