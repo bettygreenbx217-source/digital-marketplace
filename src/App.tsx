@@ -214,6 +214,11 @@ export default function App() {
   const [customerMessage, setCustomerMessage] = useState("");
   const [customerProfile, setCustomerProfile] = useState<{ full_name: string; phone: string }>({ full_name: "", phone: "" });
   const [customerOrders, setCustomerOrders] = useState<Array<{ id: string; order_number: string; total_amount: number; status: string; payment_status: string; created_at: string }>>([]);
+  const [growthType, setGrowthType] = useState<"seller" | "affiliate" | "partner" | "advertiser" | "logistics" | null>(null);
+  const [growthForm, setGrowthForm] = useState({ full_name: "", business_name: "", email: "", phone: "", website: "", details: "" });
+  const [growthBusy, setGrowthBusy] = useState(false);
+  const [growthMessage, setGrowthMessage] = useState("");
+  const [growthApplications, setGrowthApplications] = useState<Array<{id:string;application_type:string;full_name:string;business_name:string|null;email:string|null;phone:string;status:string;created_at:string}>>([]);
 
   useEffect(() => {
     const webApp = (window as Window & {
@@ -292,6 +297,45 @@ export default function App() {
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
 
+  async function submitGrowthApplication(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!growthType) return;
+    setGrowthBusy(true);
+    setGrowthMessage("");
+    const { error } = await supabase.from("growth_applications").insert({
+      application_type: growthType,
+      full_name: growthForm.full_name.trim(),
+      business_name: growthForm.business_name.trim() || null,
+      email: growthForm.email.trim() || null,
+      phone: growthForm.phone.trim(),
+      website: growthForm.website.trim() || null,
+      details: growthForm.details.trim(),
+      status: "pending"
+    });
+    if (error) setGrowthMessage("We couldn't submit your application. Please try again.");
+    else {
+      setGrowthMessage("Application received! Our team will review it and contact you.");
+      setGrowthForm({ full_name: "", business_name: "", email: "", phone: "", website: "", details: "" });
+    }
+    setGrowthBusy(false);
+  }
+
+  async function loadGrowthApplications() {
+    const { data, error } = await supabase.from("growth_applications")
+      .select("id,application_type,full_name,business_name,email,phone,status,created_at")
+      .order("created_at", { ascending: false }).limit(100);
+    if (!error) setGrowthApplications(data ?? []);
+  }
+
+  async function updateGrowthApplicationStatus(id: string, status: "reviewing" | "approved" | "rejected") {
+    const { error } = await supabase.from("growth_applications").update({ status }).eq("id", id);
+    if (error) setAdminMessage(error.message);
+    else {
+      setGrowthApplications(current => current.map(item => item.id === id ? { ...item, status } : item));
+      setAdminMessage("Application status updated.");
+    }
+  }
+
   async function loadAdminProducts() {
     const { data, error } = await supabase
       .from("products")
@@ -317,6 +361,7 @@ export default function App() {
         setAuthPassword("");
         setAdminMessage("Welcome to your admin dashboard.");
         await loadAdminProducts();
+        await loadGrowthApplications();
       }
     }
     setAdminBusy(false);
@@ -763,6 +808,10 @@ export default function App() {
                   <label>Stock quantity (optional)<input type="number" min="0" step="1" value={newProduct.stock_quantity} onChange={(e) => setNewProduct({ ...newProduct, stock_quantity: e.target.value })} /></label>
                   <button className="admin-primary" disabled={adminBusy}>{adminBusy ? "Publishing…" : "Publish product"}</button>
                 </form>
+                <div className="growth-admin-list"><h3>Growth applications ({growthApplications.length})</h3>
+                  {growthApplications.map(item => <article className="growth-admin-row" key={item.id}><div><strong>{item.application_type} · {item.full_name}</strong><small>{item.business_name || "Individual"} · {item.phone}{item.email ? " · " + item.email : ""}</small><small>{new Date(item.created_at).toLocaleString()}</small></div><select aria-label={"Update application status for " + item.full_name} value={item.status} onChange={e => void updateGrowthApplicationStatus(item.id,e.target.value as "reviewing"|"approved"|"rejected")}><option value="pending">Pending</option><option value="reviewing">Reviewing</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select></article>)}
+                  {growthApplications.length === 0 && <p className="admin-muted">No applications received yet.</p>}
+                </div>
                 <div className="admin-products"><h3>Manage products ({adminProducts.length})</h3>
                   {adminProducts.map((product) => <div className="admin-product-row" key={product.id}><div><strong>{product.name}</strong><small>{money(Number(product.price))} · {product.status}</small></div><select aria-label={"Change status for " + product.name} value={product.status} onChange={(e) => changeProductStatus(product, e.target.value as "active" | "draft" | "archived")}><option value="active">Active</option><option value="draft">Draft</option><option value="archived">Archived</option></select></div>)}
                   {adminProducts.length === 0 && <p className="admin-muted">No products yet.</p>}
@@ -817,10 +866,37 @@ export default function App() {
         </div>
       )}
 
-      <section className="seller-banner">
-        <div><span className="eyebrow">GROW WITH US</span><h2>Have a service to offer?</h2><p>Seller onboarding will open after verification is ready.</p></div>
-        <span className="seller-arrow">↗</span>
+      <section className="growth-section" aria-labelledby="growth-title">
+        <div className="growth-heading"><span className="eyebrow">GROW WITH US</span><h2 id="growth-title">Build something bigger with PlugMarket.</h2><p>Whether you sell, refer customers or help businesses grow, there is a place for you here.</p></div>
+        <div className="growth-grid">
+          {([
+            ["seller","Sell on PlugMarket","List your digital products and services and manage customer orders.","▣"],
+            ["affiliate","Earn with PlugMarket","Refer customers and earn commissions on qualifying sales.","↗"],
+            ["partner","Become a Partner","Work with us to bring useful products and services to more people.","◇"],
+            ["advertiser","Advertise with Us","Promote your brand, store or offers to the PlugMarket audience.","◉"],
+            ["logistics","Join as a Logistics Partner","Help sellers deliver orders and support customers.","⌁"]
+          ] as const).map(([type,title,description,icon]) => <button className="growth-card" key={type} type="button" onClick={() => { setGrowthType(type); setGrowthMessage(""); }}>
+            <span className="growth-card-icon">{icon}</span><span className="growth-card-copy"><strong>{title}</strong><small>{description}</small><em>Apply now ↗</em></span>
+          </button>)}
+        </div>
       </section>
+
+      {growthType && <div className="admin-overlay growth-overlay" onClick={() => setGrowthType(null)}>
+        <section className="growth-modal" role="dialog" aria-modal="true" aria-labelledby="growth-form-title" onClick={(event) => event.stopPropagation()}>
+          <div className="admin-panel-head"><div><span className="eyebrow">GROW WITH PLUGMARKET</span><h2 id="growth-form-title">{({seller:"Seller application",affiliate:"Affiliate application",partner:"Partnership application",advertiser:"Advertising enquiry",logistics:"Logistics partner application"} as const)[growthType]}</h2></div><button className="admin-close" onClick={() => setGrowthType(null)} aria-label="Close">×</button></div>
+          <p className="growth-form-intro">Tell us a little about yourself. Applications are reviewed by the PlugMarket team before any account or partnership is activated.</p>
+          <form className="admin-form" onSubmit={submitGrowthApplication}>
+            <label>Full name<input required minLength={2} maxLength={100} value={growthForm.full_name} onChange={e => setGrowthForm({...growthForm,full_name:e.target.value})} autoComplete="name"/></label>
+            <label>Business or brand name <span>(optional)</span><input maxLength={120} value={growthForm.business_name} onChange={e => setGrowthForm({...growthForm,business_name:e.target.value})}/></label>
+            <label>Email address <span>(optional)</span><input type="email" maxLength={254} value={growthForm.email} onChange={e => setGrowthForm({...growthForm,email:e.target.value})} autoComplete="email"/></label>
+            <label>Phone / WhatsApp number<input required minLength={6} maxLength={30} value={growthForm.phone} onChange={e => setGrowthForm({...growthForm,phone:e.target.value})} autoComplete="tel"/></label>
+            <label>Website or social profile <span>(optional)</span><input type="url" maxLength={500} placeholder="https://" value={growthForm.website} onChange={e => setGrowthForm({...growthForm,website:e.target.value})}/></label>
+            <label>{growthType === "seller" ? "What products or services do you want to sell?" : growthType === "affiliate" ? "How do you plan to refer customers?" : growthType === "advertiser" ? "What would you like to promote?" : growthType === "logistics" ? "Which locations and delivery services do you cover?" : "Tell us about the partnership you have in mind."}<textarea required minLength={10} maxLength={2000} rows={4} value={growthForm.details} onChange={e => setGrowthForm({...growthForm,details:e.target.value})}/></label>
+            <button className="admin-primary" disabled={growthBusy}>{growthBusy ? "Submitting…" : "Submit application"}</button>
+            {growthMessage && <p className="growth-message" role="status">{growthMessage}</p>}
+          </form>
+        </section>
+      </div>}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {["Home", "Catalog", "Search", "Favorites", "Profile"].map((tab) => (
