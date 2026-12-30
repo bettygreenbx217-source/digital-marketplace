@@ -613,7 +613,7 @@ export default function App() {
       <section className="featured-section" aria-label="Featured products"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={relationName(product.category)} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover products you can buy or resell through Plug Market.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
-          <div><span className="eyebrow">SHOP & RESELL</span><h2>Find products. <span className="muted-heading">Build your sales.</span></h2></div>
+          <div><span className="eyebrow">WHOLESALE RESELLER CATALOGUE</span><h2>Buy at wholesale. <span className="muted-heading">Sell at your price.</span></h2></div>
           <span className="result-count">{loading ? "Loading…" : `${visibleProducts.length} items`}</span>
         </div>
 
@@ -868,7 +868,7 @@ export default function App() {
       <section className="seller-banner reseller-first-banner" aria-label="Become a Plug Market reseller">
         <div>
           <span className="eyebrow">PLUG MARKET RESELLER NETWORK</span>
-          <h2>Start selling without holding stock.</h2>
+          <h2>Buy wholesale. Build your own store.</h2>
           <p>Buy products at wholesale prices, set your selling price, manage your stock and run your own online store.</p>
           <a className="hero-link" href="/reseller">Become a reseller <span aria-hidden="true">↗</span></a>
         </div>
