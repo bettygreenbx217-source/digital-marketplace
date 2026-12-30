@@ -414,7 +414,23 @@ export default function App() {
   const visibleProducts = useMemo(() => {
     const normalizeSearchText = (value: string) =>
       value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const queryTokens = normalizeSearchText(search).split(/\s+/).filter(Boolean);
+    const normalizedQuery = normalizeSearchText(search);
+    const searchAliases: Record<string, string[]> = {
+      "ai assistant": ["chatgpt", "claude", "gemini", "artificial intelligence"],
+      "artificial intelligence": ["ai", "chatgpt", "claude", "gemini"],
+      "chat gpt": ["chatgpt", "openai", "ai assistant"],
+      "movie streaming": ["netflix", "showmax", "prime video", "streaming"],
+      "video streaming": ["netflix", "showmax", "prime video"],
+      "music streaming": ["spotify", "apple music", "music"],
+      "virtual number": ["phone number", "sms number", "verification number"],
+      "phone verification": ["sms", "virtual number", "verification number"],
+      "cloud storage": ["google drive", "icloud", "dropbox"],
+      "social media": ["instagram", "facebook", "tiktok", "x"],
+    };
+    const queryVariants = [normalizedQuery, ...(searchAliases[normalizedQuery] ?? [])]
+      .map(normalizeSearchText)
+      .filter(Boolean);
+    const queryTokenSets = queryVariants.map((variant) => variant.split(/\s+/).filter(Boolean));
     return products.filter((product) => {
       const category = categories.find((item) => item.id === product.category_id);
       const productCategory = category?.name ?? (Array.isArray(product.category) ? product.category[0]?.name : product.category?.name) ?? "Other";
@@ -428,8 +444,8 @@ export default function App() {
         subcategoryName ?? "",
         ...services.flatMap((service) => [service.name, service.description ?? ""]),
       ].join(" "));
-      const matchesSearch = queryTokens.length === 0 || queryTokens.every((token) => searchableText.includes(token));
-      const matchesCategory = queryTokens.length > 0 || activeCategory === "All" || productCategory === activeCategory;
+      const matchesSearch = queryTokenSets.length === 0 || queryTokenSets.some((tokens) => tokens.every((token) => searchableText.includes(token)));
+      const matchesCategory = queryTokenSets.length > 0 || activeCategory === "All" || productCategory === activeCategory;
       return matchesCategory && matchesSearch;
     });
   }, [products, subProducts, categories, activeCategory, search]);
