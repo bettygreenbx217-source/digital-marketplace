@@ -285,3 +285,25 @@ body{background:#101216;color:#f4f5f7}
 .pd-product-row .pd-thumb img{width:100%;height:100%;object-fit:cover;border-radius:9px}
 .category-featured-label{display:inline-flex;align-items:center;padding:4px 7px;border-radius:20px;background:#183b33;color:#70ddbd;font-size:9px;font-weight:800}
 @media(max-width:650px){.pd-inline-form{align-items:stretch;flex-direction:column}.pd-inline-form button{width:100%}.pd-product-row select{max-width:100%;grid-column:2/-1}.pd-actions{gap:6px}.pd-actions button{padding:8px 9px;font-size:10px}}
+
+/* Header spacing: keep the PlugMarket brand and language control visually separate */
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:clamp(12px,3vw,28px);padding-left:clamp(14px,3vw,24px);padding-right:clamp(14px,3vw,24px)}
+.topbar .brand{flex:0 1 auto;min-width:0;gap:12px;white-space:nowrap;font-size:clamp(17px,3vw,22px)}
+.topbar .brand-mark{flex:0 0 auto}
+.topbar .language-pill{flex:0 0 auto;min-width:0;max-width:48%;height:48px;padding:0 13px;gap:8px;border-radius:26px}
+.topbar .language-pill span{flex:0 0 auto;font-size:21px}
+.topbar .language-pill select{min-width:0;max-width:135px;width:auto;font-size:clamp(13px,2.1vw,16px);text-overflow:ellipsis}
+@media(max-width:520px){
+ .topbar{gap:10px;padding-left:12px;padding-right:12px}
+ .topbar .brand{gap:8px;font-size:clamp(16px,4.5vw,20px);letter-spacing:-.7px}
+ .topbar .brand-mark{width:38px;height:38px;border-radius:11px}
+ .topbar .language-pill{height:44px;max-width:47%;padding:0 10px;gap:6px}
+ .topbar .language-pill span{font-size:18px}
+ .topbar .language-pill select{max-width:105px;font-size:13px}
+}
+@media(max-width:370px){
+ .topbar .brand{font-size:15px;gap:6px}
+ .topbar .brand-mark{width:34px;height:34px}
+ .topbar .language-pill{max-width:49%;padding:0 8px}
+ .topbar .language-pill select{max-width:88px;font-size:12px}
+}
