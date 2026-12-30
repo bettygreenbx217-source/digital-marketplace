@@ -184,6 +184,7 @@ export default function App() {
   const [activeCategory, setActiveCategory] = useState("All");
   const [selectedCategory, setSelectedCategory] = useState<Category | null>(null);
   const [search, setSearch] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const [activeTab, setActiveTab] = useState("Home");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -411,18 +412,23 @@ export default function App() {
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
   const visibleProducts = useMemo(() => {
-    const query = search.trim().toLowerCase();
+    const query = search.trim().toLocaleLowerCase();
     return products.filter((product) => {
       const productCategory = product.category?.[0]?.name ?? "Other";
-      const matchesCategory =
-        activeCategory === "All" || productCategory === activeCategory;
-      const matchesSearch =
-        !query ||
-        product.name.toLowerCase().includes(query) ||
-        (product.description ?? "").toLowerCase().includes(query);
-      return matchesCategory && matchesSearch;
+      const category = categories.find((item) => item.id === product.category_id);
+      const services = subProducts.filter((service) => service.product_id === product.id);
+      const matchesCategory = activeCategory === "All" || productCategory === activeCategory;
+      const searchableText = [
+        product.name,
+        product.description ?? "",
+        productCategory,
+        category?.slug ?? "",
+        product.subcategory?.[0]?.name ?? "",
+        ...services.flatMap((service) => [service.name, service.description ?? ""]),
+      ].join(" ").toLocaleLowerCase();
+      return matchesCategory && (!query || searchableText.includes(query));
     });
-  }, [products, activeCategory, search]);
+  }, [products, subProducts, categories, activeCategory, search]);
 
 
   async function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -590,10 +596,13 @@ export default function App() {
         <label className="search-box">
           <span>⌕</span>
           <input
+            ref={searchInputRef}
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder={t("Search services and products")}
-            aria-label="Search products"
+            placeholder={t("Search services, products and categories")}
+            aria-label="Search products, services and categories"
+            type="search"
+            autoComplete="off"
           />
           {search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}
         </label>
@@ -800,7 +809,10 @@ export default function App() {
             className={activeTab === tab ? "nav-item selected" : "nav-item"}
             onClick={() => {
               setActiveTab(tab);
-              if (tab === "Catalog" || tab === "Search") document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth" });
+              if (tab === "Catalog" || tab === "Search") {
+                document.getElementById("catalog")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                if (tab === "Search") window.setTimeout(() => searchInputRef.current?.focus(), 350);
+              }
               if (tab === "Profile") {
                 setCustomerProfileOpen(true);
                 void loadTelegramCustomerAccount();
