@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const body = await req.json();
-    const { product_id, sub_product_id, customer_name, customer_email, customer_phone, payment_method, payment_reference, receipt_name, receipt_type, receipt_base64, telegram_init_data, referral_code } = body ?? {};
+    const { product_id, sub_product_id, customer_name, customer_email, customer_phone, payment_method, payment_reference, receipt_name, receipt_type, receipt_base64, telegram_init_data, reseller_id } = body ?? {};
     const telegram_user_id = await telegramUserId(String(telegram_init_data ?? ""));
     const selectedMethod = payment_method === "usdt_bep20" ? "usdt_bep20" : "manual_bank_transfer";
     if (!product_id || !customer_name?.trim() || !customer_phone?.trim() || !receipt_base64 || !receipt_name || !receipt_type) {
@@ -79,12 +79,22 @@ Deno.serve(async (req: Request) => {
       selectedName = service.name;
       selectedPrice = Number(service.price);
       selectedServiceId = service.id;
+    } else if (reseller_id) {
+      const { data: resellerStock, error: resellerStockError } = await admin.from("reseller_inventory")
+        .select("reseller_id,product_id,quantity,retail_price").eq("reseller_id", reseller_id).eq("product_id", product.id).maybeSingle();
+      if (resellerStockError || !resellerStock || Number(resellerStock.quantity) < 1) return json({ error: "This reseller is out of stock for this product." }, 409);
+      const { data: store } = await admin.from("reseller_stores").select("reseller_id,is_published").eq("reseller_id", reseller_id).eq("is_published", true).maybeSingle();
+      if (!store) return json({ error: "This reseller storefront is not available." }, 404);
+      const { data: reseller } = await admin.from("reseller_accounts").select("user_id,status").eq("user_id", reseller_id).eq("status", "approved").maybeSingle();
+      if (!reseller) return json({ error: "This reseller account is not approved." }, 403);
+      selectedPrice = Number(resellerStock.retail_price ?? product.recommended_retail_price ?? product.price);
     } else if ((product.stock_quantity !== null && product.stock_quantity < 1) || (product.slots_available !== null && product.slots_available < 1)) {
       return json({ error: "This product is out of stock." }, 409);
     }
 
     const orderPayload = {
       user_id: authenticatedUserId,
+      reseller_id: reseller_id || null,
       telegram_user_id,
       status: "pending",
       payment_status: "pending",
@@ -95,7 +105,6 @@ Deno.serve(async (req: Request) => {
       customer_name: String(customer_name).trim().slice(0, 120),
       customer_email: String(customer_email ?? "").trim().slice(0, 200) || null,
       customer_phone: String(customer_phone).trim().slice(0, 40),
-      referral_code: String(referral_code ?? "").trim().toUpperCase().slice(0, 40) || null,
     };
     const { data: order, error: orderError } = await admin.from("orders").insert(orderPayload).select("id,order_number,total_amount").single();
     if (orderError || !order) throw orderError ?? new Error("Could not create order.");
