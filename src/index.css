@@ -401,3 +401,37 @@ body{background:#101216;color:#f4f5f7}
 .pm-sales-list p,.pm-sales-foot,.pm-sales-error{color:#8f9daf;font-size:10px;line-height:1.6}
 .pm-sales-foot{margin:12px 0 0}.pm-sales-error{padding:10px;border:1px solid #ffb45c44;border-radius:8px;background:#ffb45c12;color:#ffd39a}
 @media(max-width:560px){.pm-sales{padding:14px;margin-top:22px}.pm-sales-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-sales-bottom{grid-template-columns:1fr}.pm-sales-head h2{font-size:20px}.pm-sales-chart{padding:12px 8px}.pm-sales-bars{gap:2px}}
+
+
+/* Admin order management */
+.pm-orders{max-width:980px;margin:24px auto 0;padding:20px;border:1px solid #ffffff18;border-radius:17px;background:#111923;color:#edf3f8}
+.pm-orders-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.pm-orders-head h2{margin:6px 0;font:600 23px "Space Grotesk"}
+.pm-orders-head p{margin:0;color:#8f9daf;font-size:10px;line-height:1.5}
+.pm-orders-head>button,.pm-order-actions button{padding:9px 12px;border:1px solid #ffffff20;border-radius:8px;background:#202c38;color:#e9f1f7;font-size:10px;font-weight:700;cursor:pointer}
+.pm-orders-head button:disabled,.pm-order-actions button:disabled{opacity:.5}
+.pm-order-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+.pm-order-stats article{display:grid;gap:6px;padding:12px;border:1px solid #ffffff12;border-radius:10px;background:#ffffff06}
+.pm-order-stats small{color:#91a0b1;font-size:9px}.pm-order-stats strong{font:600 22px "Space Grotesk"}
+.pm-order-toolbar{display:grid;gap:10px;margin:15px 0}
+.pm-order-toolbar input{width:100%;box-sizing:border-box;padding:11px 12px;border:1px solid #ffffff20;border-radius:9px;background:#0b121c;color:#f3f6f8;font:inherit;font-size:11px;outline:none}
+.pm-order-filters{display:flex;gap:6px;overflow-x:auto}
+.pm-order-filters button{flex:none;padding:8px 11px;border:1px solid #ffffff18;border-radius:20px;background:#ffffff06;color:#aab6c3;font-size:9px;cursor:pointer}
+.pm-order-filters button.active{border-color:#91ce61;background:#91ce6118;color:#caff9b}
+.pm-order-list{display:grid;gap:10px}
+.pm-order-card{padding:14px;border:1px solid #ffffff14;border-radius:12px;background:#ffffff05;min-width:0}
+.pm-order-card-top,.pm-order-total{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pm-order-card-top>div,.pm-order-customer{display:grid;gap:4px;min-width:0}
+.pm-order-card-top strong{font-size:12px}.pm-order-card-top small,.pm-order-customer span{color:#8f9daf;font-size:9px;overflow-wrap:anywhere}
+.pm-order-status{padding:5px 8px;border-radius:20px;font-size:8px;font-weight:800;text-transform:uppercase}
+.pm-order-status.pending{background:#d9a4411c;color:#f1c46e}.pm-order-status.verified{background:#61d59a1c;color:#85e5b2}.pm-order-status.rejected{background:#ef77771c;color:#ff9b9b}
+.pm-order-customer{margin-top:13px}.pm-order-customer strong{font-size:11px}
+.pm-order-items{display:grid;gap:6px;margin-top:12px;padding:10px 0;border-top:1px solid #ffffff10;border-bottom:1px solid #ffffff10}
+.pm-order-items>div{display:flex;justify-content:space-between;gap:10px;font-size:10px}.pm-order-items span{color:#b1bdc9}.pm-order-items b{white-space:nowrap}
+.pm-order-total{padding:10px 0}.pm-order-total span,.pm-order-payment{color:#93a1b0;font-size:9px}.pm-order-total strong{color:#caff9b;font-size:15px}
+.pm-order-payment{display:grid;gap:5px;padding-bottom:10px;overflow-wrap:anywhere;text-transform:capitalize}
+.pm-order-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pm-order-actions a{color:#9be2c5;font-size:10px;font-weight:700;text-decoration:none}.pm-order-actions>small{color:#8392a2;font-size:9px}
+.pm-order-actions>div{display:flex;gap:6px}.pm-order-actions button{background:#244b3c;color:#baffd9;border-color:#36765b}.pm-order-actions button.danger{background:#49272a;color:#ffc0c0;border-color:#754044}
+.pm-orders-empty{padding:28px;text-align:center;color:#8f9daf;font-size:11px;border:1px dashed #ffffff20;border-radius:10px}
+@media(max-width:560px){.pm-orders{padding:14px;margin-top:18px}.pm-orders-head h2{font-size:20px}.pm-order-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.pm-order-card{padding:12px}.pm-order-actions{align-items:flex-start;flex-direction:column}.pm-order-actions>div{width:100%}.pm-order-actions>div button{flex:1}}
