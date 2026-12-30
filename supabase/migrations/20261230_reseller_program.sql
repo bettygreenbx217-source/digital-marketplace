@@ -131,7 +131,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 declare matched_user uuid;
 begin
   if new.referral_code is not null and length(trim(new.referral_code)) > 0 then
@@ -146,7 +146,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists orders_attach_reseller on public.orders;
 create trigger orders_attach_reseller
 before insert on public.orders
@@ -157,7 +157,7 @@ returns trigger
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $$
 begin
   if new.reseller_id is null then return new; end if;
 
@@ -178,7 +178,7 @@ begin
   end if;
   return new;
 end;
-$;
+$$;
 drop trigger if exists orders_record_reseller_commissions on public.orders;
 create trigger orders_record_reseller_commissions
 after update of payment_status, status on public.orders
