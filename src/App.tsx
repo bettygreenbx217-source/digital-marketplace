@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
-import GrowthDashboard from "./pages/GrowthDashboard";
 import ResellerDashboard from "./pages/ResellerDashboard";
 import CategoryIcon from "./components/CategoryIcon";
 
@@ -222,10 +221,6 @@ export default function App() {
   const [customerMessage, setCustomerMessage] = useState("");
   const [customerProfile, setCustomerProfile] = useState<{ full_name: string; phone: string }>({ full_name: "", phone: "" });
   const [customerOrders, setCustomerOrders] = useState<Array<{ id: string; order_number: string; total_amount: number; status: string; payment_status: string; created_at: string }>>([]);
-  const [growthType, setGrowthType] = useState<"seller" | "affiliate" | "partner" | "advertiser" | "logistics" | null>(null);
-  const [growthForm, setGrowthForm] = useState({ full_name: "", business_name: "", email: "", phone: "", website: "", details: "" });
-  const [growthBusy, setGrowthBusy] = useState(false);
-  const [growthMessage, setGrowthMessage] = useState("");
   const [growthApplications, setGrowthApplications] = useState<Array<{id:string;application_type:string;full_name:string;business_name:string|null;email:string|null;phone:string;status:string;created_at:string}>>([]);
 
   useEffect(() => {
@@ -304,29 +299,6 @@ export default function App() {
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
-
-  async function submitGrowthApplication(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!growthType) return;
-    setGrowthBusy(true);
-    setGrowthMessage("");
-    const { error } = await supabase.from("growth_applications").insert({
-      application_type: growthType,
-      full_name: growthForm.full_name.trim(),
-      business_name: growthForm.business_name.trim() || null,
-      email: growthForm.email.trim() || null,
-      phone: growthForm.phone.trim(),
-      website: growthForm.website.trim() || null,
-      details: growthForm.details.trim(),
-      status: "pending"
-    });
-    if (error) setGrowthMessage("We couldn't submit your application. Please try again.");
-    else {
-      setGrowthMessage("Application received! Our team will review it and contact you.");
-      setGrowthForm({ full_name: "", business_name: "", email: "", phone: "", website: "", details: "" });
-    }
-    setGrowthBusy(false);
-  }
 
   async function loadGrowthApplications() {
     const { data, error } = await supabase.from("growth_applications")
