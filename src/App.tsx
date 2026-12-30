@@ -4,6 +4,10 @@ import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
 import CategoryIcon from "./components/CategoryIcon";
 
+type Language = "en" | "fr" | "es";
+const translations: Record<Language, Record<string,string>> = { en: {}, fr: {"SECURE CHECKOUT":"PAIEMENT SÉCURISÉ","Checkout":"Paiement","Back to PlugMarket":"Retour à PlugMarket","Payment method":"Mode de paiement","Full name":"Nom complet","Email (optional)":"E-mail (facultatif)","Phone number":"Numéro de téléphone","Payment receipt":"Reçu de paiement","Submit order and receipt":"Envoyer la commande et le reçu","Submitting order…":"Envoi de la commande…","Order submitted":"Commande envoyée","Back to marketplace":"Retour à la boutique","THE MARKETPLACE":"LA BOUTIQUE","Categories.":"Catégories.","Get straight to it.":"Trouvez rapidement ce que vous cherchez.","Loading…":"Chargement…","Search services and products":"Rechercher des services et produits","All categories":"Toutes les catégories","In stock":"En stock","Out of stock":"Rupture de stock","Featured":"En vedette","View services":"Voir les services","Available":"Disponible","More information coming soon.":"Plus d’informations bientôt.","Loading products…":"Chargement des produits…","No matching products":"Aucun produit correspondant","Try another search or category.":"Essayez une autre recherche ou catégorie.","Back to categories":"Retour aux catégories","Unlimited stock":"Stock illimité","Buy":"Acheter","Buy now":"Acheter maintenant","Sold out":"Épuisé","Available services":"Services disponibles","Continue to checkout":"Passer au paiement","Continue browsing":"Continuer la navigation","Home":"Accueil","Catalog":"Catalogue","Search":"Rechercher","Favorites":"Favoris","Profile":"Profil"}, es: {"SECURE CHECKOUT":"PAGO SEGURO","Checkout":"Pago","Back to PlugMarket":"Volver a PlugMarket","Payment method":"Método de pago","Full name":"Nombre completo","Email (optional)":"Correo electrónico (opcional)","Phone number":"Número de teléfono","Payment receipt":"Comprobante de pago","Submit order and receipt":"Enviar pedido y comprobante","Submitting order…":"Enviando pedido…","Order submitted":"Pedido enviado","Back to marketplace":"Volver al mercado","THE MARKETPLACE":"EL MERCADO","Categories.":"Categorías.","Get straight to it.":"Encuentra lo que necesitas.","Loading…":"Cargando…","Search services and products":"Buscar servicios y productos","All categories":"Todas las categorías","In stock":"Disponible","Out of stock":"Agotado","Featured":"Destacado","View services":"Ver servicios","Available":"Disponible","More information coming soon.":"Más información próximamente.","Loading products…":"Cargando productos…","No matching products":"No hay productos coincidentes","Try another search or category.":"Prueba otra búsqueda o categoría.","Back to categories":"Volver a categorías","Unlimited stock":"Stock ilimitado","Buy":"Comprar","Buy now":"Comprar ahora","Sold out":"Agotado","Available services":"Servicios disponibles","Continue to checkout":"Continuar al pago","Continue browsing":"Seguir explorando","Home":"Inicio","Catalog":"Catálogo","Search":"Buscar","Favorites":"Favoritos","Profile":"Perfil"} };
+function tr(language: Language, value: string): string { return translations[language][value] ?? value; }
+
 type Product = {
   id: string;
   name: string;
@@ -37,6 +41,10 @@ export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
+  const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
+  const t = (value: string) => tr(language, value);
+  useEffect(() => { window.localStorage.setItem("plugmarket-language", language); }, [language]);
+  const languageSelector = <label className="language-pill" style={{display:"inline-flex",alignItems:"center",gap:6}} aria-label="Language"><span aria-hidden="true">🌐</span><select aria-label="Language" value={language} onChange={(event) => setLanguage(event.target.value as Language)} style={{border:0,background:"transparent",color:"inherit",fontWeight:700,outline:"none"}}><option value="en" style={{color:"#111"}}>🇬🇧 English</option><option value="fr" style={{color:"#111"}}>🇫🇷 Français</option><option value="es" style={{color:"#111"}}>🇪🇸 Español</option></select></label>;
   const [products, setProducts] = useState<Product[]>([]);
   const [subProducts, setSubProducts] = useState<SubProduct[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -266,16 +274,16 @@ export default function App() {
             <span className="brand-mark">P</span>
             <span>plug<span className="brand-light">market</span></span>
           </a>
-          <span className="eyebrow">SECURE CHECKOUT</span>
+          {languageSelector}
         </header>
         <section style={{ maxWidth: 620, margin: "48px auto", padding: 24, border: "1px solid #ffffff20", borderRadius: 18, background: "#111620" }}>
           <span className="eyebrow">PLUGMARKET ORDER</span>
-          <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>Checkout</h1>
+          <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>{t("Checkout")}</h1>
           {loading ? <p style={{ color: "#aeb7c4" }}>Loading your selected product…</p> :
             loadError ? <p style={{ color: "#ffb4b4" }}>{loadError}</p> :
             (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService)) ? <div>
               <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : "This product has separate services. Please return and choose the service you want."}</p>
-              <a className="hero-link" href="/">Back to PlugMarket</a>
+              <a className="hero-link" href="/">{t("Back to PlugMarket")}</a>
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
               <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{checkoutProduct.category?.[0]?.name ?? "Digital product"}</p>
@@ -327,11 +335,11 @@ export default function App() {
                 <button type="submit" disabled={checkoutBusy} style={{ padding: 14, border: 0, borderRadius: 10, background: "#b7f36b", color: "#11170c", fontWeight: 700, opacity: checkoutBusy ? .65 : 1 }}>{checkoutBusy ? "Submitting order…" : "Submit order and receipt"}</button>
                 {checkoutMessage && <p role="status" style={{ margin: 0, color: checkoutMessage.includes("submitted") ? "#c8ff91" : "#ffb4b4", fontSize: 12, lineHeight: 1.6 }}>{checkoutMessage}</p>}
               </form> : <div style={{ marginTop: 22, padding: 18, borderRadius: 12, background: "#b7f36b14", color: "#d5e8c2", lineHeight: 1.7 }}>
-                <strong style={{ display: "block", fontSize: 17, color: "#c8ff91" }}>Order submitted</strong>
+                <strong style={{ display: "block", fontSize: 17, color: "#c8ff91" }}>{t("Order submitted")}</strong>
                 <p style={{ margin: "8px 0" }}>Order number: <strong>{submittedOrder}</strong></p>
                 Your receipt has been received. We will verify the transfer before processing your order.
               </div>}
-              <a className="hero-link" href="/" style={{ marginTop: 20 }}>Back to marketplace</a>
+              <a className="hero-link" href="/" style={{ marginTop: 20 }}>{t("Back to marketplace")}</a>
             </div>}
         </section>
       </main>
@@ -345,14 +353,14 @@ export default function App() {
           <span className="brand-mark">P</span>
           <span>plug<span className="brand-light">market</span></span>
         </a>
-        <button className="language-pill" type="button" aria-label="Language: English"><span aria-hidden="true">◎</span> EN</button>
+        {languageSelector}
       </header>
 
       {!selectedCategory && <>
       <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={product.category?.[0]?.name} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
-          <div><span className="eyebrow">THE MARKETPLACE</span><h2>Categories. <span className="muted-heading">Get straight to it.</span></h2></div>
+          <div><span className="eyebrow">{t("THE MARKETPLACE")}</span><h2>Categories. <span className="muted-heading">{t("Get straight to it.")}</span></h2></div>
           <span className="result-count">{loading ? "Loading…" : `${visibleProducts.length} items`}</span>
         </div>
 
@@ -390,7 +398,7 @@ export default function App() {
                   </span>
                 </>;
               })()}
-              {category !== "All" && categories.find(item => item.name === category)?.is_featured && <span className="category-featured-label">Featured</span>}
+              {category !== "All" && categories.find(item => item.name === category)?.is_featured && <span className="category-featured-label">{t("Featured")}</span>}
               <span className="category-card-arrow" aria-hidden="true">↗</span>
             </button>
           ))}
@@ -401,7 +409,7 @@ export default function App() {
           <input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
-            placeholder="Search services and products"
+            placeholder={t("Search services and products")}
             aria-label="Search products"
           />
           {search && <button onClick={() => setSearch("")} aria-label="Clear search">×</button>}
@@ -416,7 +424,7 @@ export default function App() {
         )}
 
         {loading && !loadError && (
-          <div className="empty-state"><h3>Loading products…</h3><p>Connecting to the marketplace.</p></div>
+          <div className="empty-state"><h3>{t("Loading products…")}</h3><p>Connecting to the marketplace.</p></div>
         )}
 
         {!loading && !loadError && (
@@ -501,7 +509,7 @@ export default function App() {
             <h2 id="product-dialog-title" style={{ fontSize: 25, margin: "8px 0 10px" }}>{selectedProduct.name}</h2>
             <p style={{ color: "#cbd5e1", lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{selectedProduct.description || "Choose one of the available services below."}</p>
             {subProducts.filter(s => s.product_id === selectedProduct.id).length > 0 ? <div style={{display:"grid",gap:10,marginTop:18}}>
-              <h3 style={{margin:"4px 0",fontSize:16}}>Available services</h3>
+              <h3 style={{margin:"4px 0",fontSize:16}}>{t("Available services")}</h3>
               {subProducts.filter(s => s.product_id === selectedProduct.id).map(service => {
                 const unavailable = !hasAvailableStock(service.stock_quantity, service.available_slots);
                 return <article key={service.id} style={{display:"flex",gap:12,alignItems:"center",padding:12,border:"1px solid #ffffff1c",borderRadius:13,background:"#0b1422"}}>
@@ -511,7 +519,7 @@ export default function App() {
                 </article>;
               })}
             </div> : <div style={{marginTop:16}}><strong style={{fontSize:23}}>{money(Number(selectedProduct.price))}</strong><a aria-disabled={!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)} href={!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available) ? undefined : "/checkout?product="+encodeURIComponent(selectedProduct.id)} style={{display:"flex",justifyContent:"center",marginTop:14,padding:13,borderRadius:12,background:!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)?"#374151":"#b7f36b",color:!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)?"#9ca3af":"#102039",fontWeight:700,textDecoration:"none",pointerEvents:!hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available)?"none":"auto"}}>{hasAvailableStock(selectedProduct.stock_quantity, selectedProduct.slots_available) ? "Continue to checkout" : "Sold out"}</a></div>}
-            <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 10, padding: "13px 16px", border: "1px solid #ffffff20", borderRadius: 12, background: "transparent", color: "#cbd5e1", fontWeight: 600, cursor: "pointer" }}>Continue browsing</button>
+            <button onClick={() => setSelectedProduct(null)} style={{ width: "100%", marginTop: 10, padding: "13px 16px", border: "1px solid #ffffff20", borderRadius: 12, background: "transparent", color: "#cbd5e1", fontWeight: 600, cursor: "pointer" }}>{t("Continue browsing")}</button>
           </section>
         </div>
       )}
