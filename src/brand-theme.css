@@ -30,3 +30,38 @@
 .rs-outline{border-color:#3b82f666!important;color:#bfdbfe!important}
 .pd-side-note{border-color:#3b82f644!important}
 .pd-status.pd-active{background:#2563eb22!important;color:#bfdbfe!important}
+
+
+/* Full Plug Market blue/red visual system */
+:root{--pm-blue:#2563eb;--pm-blue-deep:#1e40af;--pm-red:#ef4444;--pm-red-deep:#b91c1c;--pm-ink:#0b1220;--pm-panel:#111c2e;--pm-line:#263a59}
+body{background:radial-gradient(ellipse at 12% 0%,#142d56 0%,#0b1220 44%,#080d18 100%)!important;color:#f8fafc}
+.topbar,.pd-topbar,.rs-top{border-color:#29446b!important}
+.hero,.rs-hero,.seller-banner,.reseller-first-banner{background:linear-gradient(115deg,#1d4ed826,#ef44441b)!important;border-color:#3b82f655!important}
+.hero h1 span,.rs-hero h1 em,.section-heading h2 span,.rs-eyebrow,.pd-kicker,.product-category{color:#f87171!important}
+.brand-mark,.pd-mark,.pm-admin-logo{background:linear-gradient(135deg,#2563eb,#1e40af)!important;color:white!important}
+.hero-link,.admin-primary,.rs-auth button:not(.rs-text-button),.rs-apply button,.rs-payout-form button,.pd-primary,.rs-products article>button{background:linear-gradient(110deg,#2563eb,#1d4ed8)!important;color:white!important;border:1px solid #60a5fa55!important}
+.hero-link:hover,.admin-primary:hover,.pd-primary:hover{background:linear-gradient(110deg,#1d4ed8,#b91c1c)!important}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #60a5fa!important;outline-offset:2px}
+.category-pill.active,.pd-sidebar .pd-side-active,.nav-item.selected{background:#2563eb2b!important;border-color:#60a5fa!important;color:#bfdbfe!important}
+.product-card,.featured-card,.pd-editor,.pd-table-card,.rs-panel,.rs-auth,.rs-apply,.rs-status-panel,.pm-admin-card,.pm-orders,.pm-reseller-admin{background:linear-gradient(145deg,#13233b,#0f1929)!important;border-color:#2b4264!important}
+.product-card:hover,.featured-card:hover{border-color:#ef4444aa!important;box-shadow:0 16px 45px #1d4ed826!important}
+.product-icon,.featured-icon,.rs-placeholder{background:#1d4ed833!important;color:#93c5fd!important}
+.status-dot,.rs-status.approved,.rs-status.paid{background:#2563eb!important;color:#dbeafe!important}
+.rs-products article,.pm-reseller-admin-block article{border-color:#2b4264!important}
+.rs-products article b,.rs-products article strong{color:#f8fafc!important}
+.rs-products article small,.rs-panel-head p,.rs-hero p{color:#a9bdd8!important}
+.pm-store-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:28px 0}
+.pm-store-grid .product-card{overflow:hidden}
+.pm-store-grid .product-card>img{width:100%;height:190px;object-fit:cover}
+.pm-store-grid .product-card-body{padding:16px;display:grid;gap:9px}
+.pm-store-grid .product-card-body h3{margin:0}
+.pm-store-grid .product-card-body p{color:#a9bdd8;font-size:13px;line-height:1.5}
+.pm-store-grid .product-card-body small{color:#93c5fd}
+.pm-store-grid .hero-link{justify-content:center}
+.pm-storefront .hero{border:1px solid #29446b;border-radius:18px;margin-top:26px;padding:18px}
+.pm-storefront .hero-copy{padding:22px 0}
+.pm-admin-card{box-shadow:0 12px 35px #0003}
+.pm-admin-card:hover{border-color:#60a5fa!important}
+.rs-products article label{display:grid;gap:6px;min-width:120px;color:#bfdbfe;font-size:11px}
+.rs-products article label input{width:100%;max-width:150px;padding:9px;background:#0b1424;border:1px solid #365174;border-radius:8px;color:white}
+.rs-payout-form label input,.rs-auth input,.rs-apply input,.rs-apply textarea{background:#0b1424!important;border-color:#365174!important;color:white!important}
