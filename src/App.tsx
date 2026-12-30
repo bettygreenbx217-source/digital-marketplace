@@ -63,7 +63,7 @@ export default function App() {
 
     const translate = (source: string): Promise<string> => {
       const clean = source.trim();
-      if (!clean || languageCode === "en" || clean.length > 480) return Promise.resolve(source);
+      if (!clean || languageCode === "en" || new TextEncoder().encode(clean).length > 480) return Promise.resolve(source);
       const key = languageCode + "|" + clean;
       if (cache[key]) return Promise.resolve(cache[key]);
       return new Promise((resolve) => {
@@ -114,7 +114,7 @@ export default function App() {
       if (excluded(node)) return;
       const current = node.nodeValue || "";
       let original = originalTextNodes.current.get(node);
-      if (original === undefined) {
+      if (original === undefined || (current !== translatedTextNodes.current.get(node) && current !== original)) {
         original = current;
         originalTextNodes.current.set(node, original);
       }
@@ -124,6 +124,7 @@ export default function App() {
         return;
       }
       if (!original.trim() || translatedTextNodes.current.get(node) === current) return;
+      if (Object.values(translations[language]).includes(original)) { translatedTextNodes.current.set(node, current); return; }
       const result = await translate(original);
       if (!stopped && node.isConnected && (node.nodeValue === original || node.nodeValue === translatedTextNodes.current.get(node))) {
         node.nodeValue = result;
@@ -141,7 +142,7 @@ export default function App() {
       for (const name of names) {
         const current = element.getAttribute(name);
         if (current === null) continue;
-        if (originals[name] === undefined) originals[name] = current;
+        if (originals[name] === undefined || (current !== applied[name] && current !== originals[name])) originals[name] = current;
         if (languageCode === "en") {
           if (current !== originals[name]) element.setAttribute(name, originals[name]);
           applied[name] = originals[name];
