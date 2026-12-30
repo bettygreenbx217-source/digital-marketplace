@@ -541,7 +541,7 @@ export default function App() {
               <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{relationName(checkoutProduct.category) ?? "Digital product"}</p>
               <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutService?.name ?? checkoutProduct.name}</h2>
               <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutService?.description || checkoutProduct.description || "Digital product from PlugMarket."}</p>
-              <p style={{color:"#aeb7c4",fontSize:12}}>Quality: {checkoutService?.quality ?? checkoutProduct.quality} · Stock: {checkoutService ? checkoutService.stock_quantity ?? "Unlimited" : checkoutProduct.stock_quantity ?? "Unlimited"} · Slots: {checkoutService ? checkoutService.available_slots ?? "Unlimited" : checkoutProduct.slots_available ?? "Unlimited"}</p>
+              <p style={{color:"#aeb7c4",fontSize:12}}>Quality: {checkoutService?.quality ?? checkoutProduct.quality} · Stock: {resellerCheckoutId ? resellerCheckout?.quantity ?? "Checking…" : checkoutService ? checkoutService.stock_quantity ?? "Unlimited" : checkoutProduct.stock_quantity ?? "Unlimited"} · Slots: {checkoutService ? checkoutService.available_slots ?? "Unlimited" : checkoutProduct.slots_available ?? "Unlimited"}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0", marginTop: 16, borderTop: "1px solid #ffffff18", borderBottom: "1px solid #ffffff18" }}>
                 <span style={{ color: "#aeb7c4" }}>Total</span>
                 <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(checkoutPrice)}</strong>
