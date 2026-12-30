@@ -307,3 +307,15 @@ body{background:#101216;color:#f4f5f7}
  .topbar .language-pill{max-width:49%;padding:0 8px}
  .topbar .language-pill select{max-width:88px;font-size:12px}
 }
+
+
+/* Customer account and profile */
+.customer-account-panel{width:min(100%,560px);max-height:94vh;overflow-y:auto;padding:22px;border:1px solid #ffffff20;border-radius:18px;background:#111722;color:#f3f4f6;box-shadow:0 25px 90px #000b}
+.customer-account-intro{margin:0 0 16px;color:#9ba7b8;font-size:12px;line-height:1.7}
+.customer-account-identity{display:flex;align-items:center;gap:12px;padding:13px;margin-bottom:15px;border:1px solid #ffffff15;border-radius:11px;background:#ffffff05}
+.customer-account-avatar{width:42px;height:42px;display:grid;place-items:center;flex:none;border-radius:50%;background:#b7f36b;color:#11170c;font:700 17px "Space Grotesk"}
+.customer-account-identity div{display:grid;gap:4px;min-width:0}.customer-account-identity strong{font-size:13px}.customer-account-identity small{color:#929eae;font-size:10px;overflow-wrap:anywhere}
+.customer-orders{display:grid;gap:10px;margin-top:20px}.customer-orders-heading{display:flex;align-items:center;justify-content:space-between}.customer-orders-heading h3{margin:0;font:600 15px "Space Grotesk"}.customer-orders-heading span{padding:4px 8px;border-radius:20px;background:#b7f36b18;color:#caff9a;font-size:10px}
+.customer-order-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px;border:1px solid #ffffff14;border-radius:9px;background:#ffffff05}.customer-order-row div{display:grid;gap:5px;min-width:0}.customer-order-row strong{font-size:11px}.customer-order-row small{color:#929eae;font-size:10px;text-transform:capitalize}.customer-order-meta{text-align:right}
+.customer-auth-switch,.customer-signout{width:100%;margin-top:12px;padding:12px;border:1px solid #ffffff1c;border-radius:9px;background:transparent;color:#c8ff91;font-size:11px;font-weight:600}.customer-signout{color:#ffaaaa}
+@media(max-width:430px){.customer-account-panel{padding:16px}.customer-order-row{align-items:flex-start}}
