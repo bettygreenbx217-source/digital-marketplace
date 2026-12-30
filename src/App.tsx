@@ -46,8 +46,8 @@ export default function App() {
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
   if (currentPath === "/reseller" || currentPath === "/reseller/dashboard") return <ResellerDashboard />;
-  const growthRoute = currentPath.match(/^\/grow\/(seller|affiliate|partner|advertiser|logistics)$/);
-  if (growthRoute) return <GrowthDashboard program={growthRoute[1] as "seller" | "affiliate" | "partner" | "advertiser" | "logistics"} />;
+  const legacyGrowthRoute = currentPath.startsWith("/grow/");
+  if (legacyGrowthRoute) return <ResellerDashboard />;
   const [referralCode] = useState(() => { const params = new URLSearchParams(window.location.search); const incoming = (params.get("ref") || "").trim().toUpperCase(); if (incoming) window.localStorage.setItem("plugmarket-referral-code", incoming); return incoming || window.localStorage.getItem("plugmarket-referral-code") || ""; });
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
