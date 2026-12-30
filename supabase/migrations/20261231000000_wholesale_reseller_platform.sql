@@ -225,6 +225,33 @@ create trigger reseller_stock_order_approved
 after update of status on public.reseller_stock_orders
 for each row execute function public.apply_reseller_stock_order();
 
+-- Keep the legacy commission ledger limited to explicit referral-code orders.
+create or replace function public.record_reseller_commissions()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+begin
+  if new.reseller_id is null or new.referral_code is null then
+    return new;
+  end if;
+  if new.payment_status = 'verified' and old.payment_status is distinct from 'verified' then
+    insert into public.reseller_commissions (reseller_id, order_id, order_item_id, product_id, commission_ngn, status)
+    select new.reseller_id, oi.order_id, oi.id, oi.product_id, rp.commission_ngn, 'available'
+    from public.order_items oi
+    join public.reseller_products rp on rp.product_id = oi.product_id and rp.is_available
+    where oi.order_id = new.id
+    on conflict (order_item_id) do nothing;
+  end if;
+  if new.status in ('cancelled','refunded') then
+    update public.reseller_commissions set status = 'void', updated_at = now()
+    where order_id = new.id and status in ('pending','available');
+  end if;
+  return new;
+end;
+$function$;
+
 -- Reseller customer orders consume reseller-owned stock, not Plug Market warehouse stock.
 create or replace function public.sync_order_inventory()
 returns trigger
