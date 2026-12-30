@@ -1,0 +1,32 @@
+/* Plug Market blue + red brand theme */
+:root{--pm-blue:#2563eb;--pm-blue-bright:#3b82f6;--pm-blue-soft:#93c5fd;--pm-red:#ef4444;--pm-red-bright:#f87171;--pm-red-soft:#fecaca}
+.brand-mark,.pd-mark{background:linear-gradient(135deg,var(--pm-blue),#1d4ed8)!important;color:#fff!important}
+.brand,.rs-brand,.rs-brand strong{color:#fff!important}
+.brand-light{color:#93c5fd!important}
+.hero h1 span,.product-category,.empty-state>span,.seller-arrow,.rs-eyebrow,.rs-products b,.rs-placeholder,.reseller-entry-link{color:var(--pm-red)!important}
+.status-dot{background:var(--pm-red)!important;box-shadow:0 0 12px #ef444488!important}
+.hero-link,.admin-primary,.rs-auth button,.rs-apply button,.rs-payout-form button,.pd-primary{background:var(--pm-blue)!important;color:#fff!important}
+.hero-link:hover,.admin-primary:hover,.pd-primary:hover{background:#1d4ed8!important}
+.category-pill.active,.pd-sidebar .pd-side-active{border-color:#3b82f6aa!important;background:#2563eb20!important;color:#bfdbfe!important}
+.product-icon,.arrow-button,.nav-item.selected{background:#2563eb20!important;color:#93c5fd!important}
+.product-card:hover{border-color:#3b82f688!important}
+.seller-banner,.rs-hero{border-color:#ef444455!important;background:linear-gradient(110deg,#2563eb24,#ef444414)!important}
+.orbit{border-color:#3b82f644!important}
+.hero-cube{border-color:#93c5fd99!important;background:linear-gradient(145deg,#60a5fa,#1d4ed8)!important;color:#fff!important;box-shadow:0 20px 90px #2563eb55,inset 0 1px 1px #ffffffaa!important}
+@keyframes pm-glow{0%,100%{box-shadow:0 20px 70px #2563eb35,inset 0 1px 1px #ffffffaa}50%{box-shadow:0 20px 100px #ef444455,inset 0 1px 1px #ffffffaa}}
+.admin-form input:focus,.admin-form textarea:focus,.admin-form select:focus,.pd-toolbar input:focus,.pd-toolbar select:focus,.pd-form-grid input:focus,.pd-form-grid textarea:focus{border-color:#3b82f6aa!important}
+.admin-message,.rs-message{border-color:#3b82f655!important;background:#2563eb18!important;color:#bfdbfe!important}
+.pd-alert.pd-success{background:#2563eb18!important;border-color:#3b82f655!important;color:#bfdbfe!important}
+.pd-stats article{background:linear-gradient(145deg,#14213a,#101722)!important}
+.rs-status.available,.rs-status.paid,.rs-status.approved{background:#2563eb25!important;color:#bfdbfe!important}
+.pm-sales-bar-track span{background:linear-gradient(180deg,#93c5fd,#2563eb)!important}
+.pm-sales-list>div b{color:#93c5fd!important}
+.pm-orders,.pm-reseller-admin{border-top:2px solid #2563eb}
+.pm-order-total strong,.pm-order-actions a{color:#93c5fd!important}
+.pm-reseller-admin-head button,.pm-reseller-actions button,.pm-reseller-product-row>button{background:#2563eb!important;border-color:#3b82f6!important;color:#fff!important}
+.pm-reseller-actions button.danger,.pm-order-actions button.danger{background:#7f1d1d!important;border-color:#ef4444!important;color:#fecaca!important}
+.rs-products button{border-color:#ef444477!important;background:#ef44441c!important;color:#fecaca!important}
+.rs-text-button{color:#93c5fd!important}
+.rs-outline{border-color:#3b82f666!important;color:#bfdbfe!important}
+.pd-side-note{border-color:#3b82f644!important}
+.pd-status.pd-active{background:#2563eb22!important;color:#bfdbfe!important}
