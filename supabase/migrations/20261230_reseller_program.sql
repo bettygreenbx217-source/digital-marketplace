@@ -188,3 +188,56 @@ create index if not exists reseller_payout_requests_owner_created_idx
 
 grant select on public.reseller_accounts, public.reseller_products, public.reseller_commissions, public.reseller_payout_requests to authenticated;
 grant insert on public.reseller_payout_requests to authenticated;
+
+-- Admins manage reseller programme configuration and payout decisions.
+create policy "Admins manage reseller accounts" on public.reseller_accounts
+  for all to authenticated
+  using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+create policy "Admins manage reseller products" on public.reseller_products
+  for all to authenticated
+  using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+create policy "Admins manage reseller commissions" on public.reseller_commissions
+  for all to authenticated
+  using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+create policy "Admins manage reseller payout requests" on public.reseller_payout_requests
+  for all to authenticated
+  using ((select private.is_plugmarket_admin()))
+  with check ((select private.is_plugmarket_admin()));
+create policy "Applicants can read own reseller application" on public.growth_applications
+  for select to authenticated
+  using (application_type = 'reseller' and user_id = (select auth.uid()));
+
+create or replace function public.validate_reseller_payout_request()
+returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+declare available_total numeric(12,2);
+declare reserved_total numeric(12,2);
+begin
+  if not exists (
+    select 1 from public.reseller_accounts
+    where user_id = new.reseller_id and status = 'approved'
+  ) then
+    raise exception 'Only approved resellers can request a payout.';
+  end if;
+  select coalesce(sum(commission_ngn), 0) into available_total
+    from public.reseller_commissions
+    where reseller_id = new.reseller_id and status = 'available';
+  select coalesce(sum(amount_ngn), 0) into reserved_total
+    from public.reseller_payout_requests
+    where reseller_id = new.reseller_id and status in ('pending','approved');
+  if new.amount_ngn > available_total - reserved_total then
+    raise exception 'Payout request exceeds your available balance.';
+  end if;
+  return new;
+end;
+$$;
+drop trigger if exists validate_reseller_payout_request_before_insert on public.reseller_payout_requests;
+create trigger validate_reseller_payout_request_before_insert
+before insert on public.reseller_payout_requests
+for each row execute function public.validate_reseller_payout_request();
