@@ -44,7 +44,7 @@ export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
-  const growthRoute = currentPath.match(/^\\/grow\\/(seller|affiliate|partner|advertiser|logistics)$/);
+  const growthRoute = currentPath.match(/^\/grow\/(seller|affiliate|partner|advertiser|logistics)$/);
   if (growthRoute) return <GrowthDashboard program={growthRoute[1] as "seller" | "affiliate" | "partner" | "advertiser" | "logistics"} />;
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
