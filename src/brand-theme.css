@@ -65,3 +65,15 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .rs-products article label{display:grid;gap:6px;min-width:120px;color:#bfdbfe;font-size:11px}
 .rs-products article label input{width:100%;max-width:150px;padding:9px;background:#0b1424;border:1px solid #365174;border-radius:8px;color:white}
 .rs-payout-form label input,.rs-auth input,.rs-apply input,.rs-apply textarea{background:#0b1424!important;border-color:#365174!important;color:white!important}
+
+/* Fix legacy green category tiles so the entire marketplace uses Plug Market blue/red branding. */
+.category-card{background:linear-gradient(145deg,#111f35,#0c1728)!important;border:1px solid #2b4264!important;color:#f8fafc!important;box-shadow:0 10px 28px #02061755!important}
+.category-card:hover{border-color:#ef4444!important;transform:translateY(-2px)}
+.category-card.active{background:linear-gradient(145deg,#142d56,#172033)!important;border:2px solid #60a5fa!important;box-shadow:0 0 0 2px #2563eb33,0 12px 32px #02061766!important;color:#fff!important}
+.category-card-icon{background:#1d4ed833!important;border:1px solid #3b82f666!important;color:#bfdbfe!important}
+.category-card-stock{color:#93c5fd!important}
+.category-card-stock>span{background:#3b82f6!important}
+.category-card-count,.category-card-name{color:#f8fafc!important}
+.all-category-mark{background:linear-gradient(135deg,#2563eb,#ef4444)!important;color:#fff!important}
+.featured-card{background:linear-gradient(145deg,#13233b,#0f1929)!important;border-color:#2b4264!important}
+.featured-view{background:#1d4ed833!important;color:#93c5fd!important}
