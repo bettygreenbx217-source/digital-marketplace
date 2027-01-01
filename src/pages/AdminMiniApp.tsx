@@ -181,9 +181,6 @@ export default function AdminMiniApp() {
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
-    void fetch("/api/admin-login", { method: "GET", credentials: "same-origin" })
-      .then(response => { if (active && response.ok) setAllowed(true); })
-      .catch(() => undefined);
     const webApp = window.Telegram?.WebApp;
     webApp?.ready?.();
     webApp?.expand?.();
