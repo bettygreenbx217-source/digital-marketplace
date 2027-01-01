@@ -861,7 +861,7 @@ export default function App() {
                 ) : (
                   <div className="customer-telegram-launch">
                     <p className="admin-muted">This page is open in a regular browser, so Telegram cannot identify your account yet. Open the PlugMarket customer bot, then tap its <strong>Open PlugMarket</strong> button to return here securely.</p>
-                    <a className="admin-primary" href="https://t.me/ShopNigeria_bot?start=plugmarket_account" target="_blank" rel="noopener noreferrer">
+                    <a className="admin-primary" style={{display:"block",marginTop:12,textAlign:"center",textDecoration:"none"}} href="https://t.me/ShopNigeria_bot?start=plugmarket_account" target="_blank" rel="noopener noreferrer">
                       Open PlugMarket customer bot <span aria-hidden="true">↗</span>
                     </a>
                   </div>
