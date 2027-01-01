@@ -180,18 +180,18 @@ export default function AdminMiniApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   useEffect(() => {
-    let active = true;
     const webApp = window.Telegram?.WebApp;
     webApp?.ready?.();
     webApp?.expand?.();
     let attempts = 0;
+    let timer = 0;
     const capture = () => {
       const initData = window.Telegram?.WebApp?.initData ?? "";
       if (initData) { sessionStorage.setItem("pm_telegram_init_data", initData); return; }
-      if (++attempts < 100) window.setTimeout(capture, 100);
+      if (++attempts < 100) timer = window.setTimeout(capture, 100);
     };
     capture();
-    return () => { active = false; };
+    return () => { if (timer) window.clearTimeout(timer); };
   }, []);
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
