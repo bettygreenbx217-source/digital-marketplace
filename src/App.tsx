@@ -854,10 +854,18 @@ export default function App() {
                 <span className="customer-telegram-icon">✈</span>
                 <h3>Continue with Telegram</h3>
                 <p className="customer-account-intro">Your Telegram account is your PlugMarket customer account. No Google login, email registration or password needed.</p>
-                <button className="admin-primary" disabled={customerBusy || !telegramInitData} onClick={() => void loadTelegramCustomerAccount()}>
-                  {customerBusy ? "Connecting…" : "Connect Telegram account"}
-                </button>
-                {!telegramInitData && <p className="admin-muted">Open this Mini App using the Open PlugMarket button in the customer Telegram bot.</p>}
+                {telegramInitData ? (
+                  <button className="admin-primary" disabled={customerBusy} onClick={() => void loadTelegramCustomerAccount()}>
+                    {customerBusy ? "Connecting…" : "Connect Telegram account"}
+                  </button>
+                ) : (
+                  <div className="customer-telegram-launch">
+                    <p className="admin-muted">This page is open in a regular browser, so Telegram cannot identify your account yet. Open the PlugMarket customer bot, then tap its <strong>Open PlugMarket</strong> button to return here securely.</p>
+                    <a className="admin-primary" style={{display:"block",marginTop:12,textAlign:"center",textDecoration:"none"}} href="https://t.me/ShopNigeria_bot?start=plugmarket_account" target="_blank" rel="noopener noreferrer">
+                      Open PlugMarket customer bot <span aria-hidden="true">↗</span>
+                    </a>
+                  </div>
+                )}
               </div>
             )}
             {customerMessage && <p className="admin-message" role="status">{customerMessage}</p>}
