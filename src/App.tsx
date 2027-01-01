@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
+import PromoVideoDashboard from "./pages/PromoVideoDashboard";
 import ResellerDashboard from "./pages/ResellerDashboard";
 import ResellerStorefront from "./pages/ResellerStorefront";
 import CategoryIcon from "./components/CategoryIcon";
@@ -43,6 +44,7 @@ const money = (amount: number) =>
 
 export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (currentPath === "/admin/video") return <PromoVideoDashboard />;
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
   if (currentPath === "/reseller" || currentPath === "/reseller/dashboard") return <ResellerDashboard />;
