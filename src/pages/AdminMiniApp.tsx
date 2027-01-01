@@ -14,39 +14,6 @@ const cards = [
 ];
 
 
-function PromoVideoManager() {
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-  const [version, setVersion] = useState(0);
-  async function publish() {
-    if (!file) return;
-    if (file.type !== "video/mp4") { setMessage("Please choose an MP4 video file."); return; }
-    if (file.size > 250 * 1024 * 1024) { setMessage("The video must be 250 MB or smaller."); return; }
-    setBusy(true); setMessage("");
-    try {
-      await upload("plugmarket/promo.mp4", file, {
-        access: "public",
-        handleUploadUrl: "/api/blob-upload",
-        contentType: "video/mp4",
-      });
-      setVersion(Date.now());
-      setMessage("Your PlugMarket video has been uploaded. The public homepage player is now using it.");
-      setFile(null);
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Upload failed. Please try again.");
-    } finally { setBusy(false); }
-  }
-  return <section className="pm-video-manager" id="pm-promo-video-manager">
-    <div><span className="pm-admin-eyebrow">WEBSITE CONTENT</span><h2>Homepage promotional video</h2><p>Upload or replace the MP4 shown to visitors on the PlugMarket homepage.</p></div>
-    <label className="pm-video-file">Choose MP4 video<input type="file" accept="video/mp4,.mp4" onChange={event => { setFile(event.target.files?.[0] || null); setMessage(""); }} /></label>
-    {file && <p className="pm-video-file-name">{file.name} · {(file.size / (1024 * 1024)).toFixed(1)} MB</p>}
-    <button className="pm-video-upload" onClick={() => void publish()} disabled={!file || busy}>{busy ? "Uploading video…" : "Upload homepage video"}</button>
-    {message && <p className="pm-video-message" role="status">{message}</p>}
-    <video key={version} className="pm-video-preview" controls playsInline preload="metadata" src={"/api/promo-video" + (version ? "?v=" + version : "")}>Your browser does not support video playback.</video>
-    <small>MP4 only · Maximum 250 MB · Public playback, admin-only upload.</small>
-  </section>;
-}
 
 type SalesOrder = { id:string; status:string; payment_status:string; total_amount:number|string; currency:string; created_at:string };
 type SalesItem = { order_id:string; product_name:string; quantity:number; line_total:number|string };
@@ -265,7 +232,6 @@ export default function AdminMiniApp() {
   return <main className="pm-admin-page">
     <header className="pm-admin-header"><div className="pm-admin-brand"><span className="pm-admin-logo">P</span><span>plug<strong>market</strong><small>ADMIN CONTROL CENTER</small></span></div><button className="pm-admin-logout" onClick={() => { void fetch("/api/admin-login", { method: "DELETE", credentials: "same-origin" }); sessionStorage.removeItem("pm_admin_unlocked"); setAllowed(false); }}>Log out</button></header>
     <section className="pm-admin-welcome"><div><span className="pm-admin-eyebrow">WORKSPACE OVERVIEW</span><h1>Welcome back, Admin 👋</h1><p>Control wholesale prices, reseller stock, storefronts and customer orders.</p></div><div className="pm-admin-orb">✦</div></section>
-    <PromoVideoManager />
     <div className="pm-admin-section-title"><div><span className="pm-admin-eyebrow">QUICK ACTIONS</span><h2>Manage the reseller business</h2></div><span className="pm-admin-count">07 CONTROLS</span></div>
     <section className="pm-admin-grid">{cards.map((card) => <button className={`pm-admin-card pm-${card.tone}`} key={card.title} onClick={() => open(card.href)}><span className="pm-admin-card-icon">{card.icon}</span><span className="pm-admin-card-title">{card.title}</span><span className="pm-admin-card-detail">{card.detail}</span><span className="pm-admin-card-arrow">↗</span></button>)}</section><SalesAnalytics />
     <OrderManagement />
