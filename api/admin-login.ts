@@ -8,7 +8,7 @@ type Res = {
 };
 
 const COOKIE = "pm_admin_session";
-const SESSION_MS = 12 * 60 * 60 * 1000;
+const SESSION_MS = 30 * 60 * 1000;
 
 function signature(expires: string, secret: string) {
   return createHmac("sha256", secret).update("plugmarket-admin:" + expires).digest("hex");
@@ -43,6 +43,6 @@ export default function handler(req: Req, res: Res) {
   if (!valid) return res.status(401).json({ ok: false });
   const expires = String(Date.now() + SESSION_MS);
   const value = expires + "." + signature(expires, secret);
-  res.setHeader("Set-Cookie", COOKIE + "=" + encodeURIComponent(value) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=43200");
+  res.setHeader("Set-Cookie", COOKIE + "=" + encodeURIComponent(value) + "; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=1800");
   return res.status(200).json({ ok: true });
 }
