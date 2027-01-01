@@ -4,7 +4,11 @@ import CategoryIcon from "../components/CategoryIcon";
 declare global { interface TelegramWebApp { initData?: string; ready?: () => void; expand?: () => void; openTelegramLink?: (url: string) => void } interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
 const ADMIN_API = "https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api";
 async function adminRequest(action: string, extra: Record<string, unknown> = {}) {
-  if (sessionStorage.getItem("pm_admin_unlocked") !== "1") throw new Error("Unlock the admin dashboard first.");
+  const session = await fetch("/api/admin-login", { method: "GET", credentials: "same-origin", cache: "no-store" });
+  if (!session.ok) {
+    window.location.replace("/admin");
+    throw new Error("Admin session expired. Sign in again to continue.");
+  }
   const webApp = window.Telegram?.WebApp;
   webApp?.ready?.();
   webApp?.expand?.();
