@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { upload } from "@vercel/blob/client";
 
 function PromoVideoManager() {
