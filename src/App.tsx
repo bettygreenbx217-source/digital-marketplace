@@ -616,6 +616,10 @@ export default function App() {
       </header>
 
       {!selectedCategory && <>
+      <section className="pm-promo-video" aria-label="Discover PlugMarket">
+        <div className="pm-promo-copy"><span className="eyebrow">WELCOME TO PLUGMARKET</span><h1>Buy wholesale. <span>Sell for profit.</span></h1><p>Watch how PlugMarket helps you access digital products and services and build your own reseller storefront.</p></div>
+        <video className="pm-promo-player" controls playsInline preload="metadata" src="/api/promo-video">Your browser does not support video playback.</video>
+      </section>
       <section className="featured-section" aria-label="Featured products"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={relationName(product.category)} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover products you can buy or resell through Plug Market.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
