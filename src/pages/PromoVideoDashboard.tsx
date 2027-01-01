@@ -41,11 +41,6 @@ export default function PromoVideoDashboard() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  useEffect(() => {
-    let active = true;
-    void fetch("/api/admin-login", { method: "GET", credentials: "same-origin" }).then(response => { if (active && response.ok) setAllowed(true); }).catch(() => undefined);
-    return () => { active = false; };
-  }, []);
   async function unlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); setBusy(true); setError("");
     try {
