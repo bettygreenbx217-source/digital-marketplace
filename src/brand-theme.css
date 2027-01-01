@@ -77,3 +77,41 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 .all-category-mark{background:linear-gradient(135deg,#2563eb,#ef4444)!important;color:#fff!important}
 .featured-card{background:linear-gradient(145deg,#13233b,#0f1929)!important;border-color:#2b4264!important}
 .featured-view{background:#1d4ed833!important;color:#93c5fd!important}
+
+/* Complete reseller business workspace */
+.rs-workspace{display:grid;grid-template-columns:245px minmax(0,1fr);gap:20px;align-items:start;margin-top:22px}
+.rs-sidebar{position:sticky;top:14px;display:flex;flex-direction:column;gap:6px;padding:14px;border:1px solid #2b4264;border-radius:16px;background:linear-gradient(145deg,#13233b,#0f1929)}
+.rs-side-label{padding:8px 10px 12px;color:#93c5fd;font-size:10px;font-weight:800;letter-spacing:.14em}
+.rs-sidebar>button{display:flex;align-items:center;gap:11px;width:100%;padding:12px 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:#c7d6eb;text-align:left;font-size:13px;font-weight:650;cursor:pointer}
+.rs-sidebar>button span{width:20px;color:#93c5fd;font-size:17px;text-align:center}
+.rs-sidebar>button:hover,.rs-sidebar>button.active{background:#2563eb25;border-color:#3b82f666;color:#fff}
+.rs-side-footer{display:grid;gap:5px;margin-top:12px;padding:13px 10px 4px;border-top:1px solid #2b4264;color:#93c5fd;font-size:12px}
+.rs-side-footer small{color:#8298b7}
+.rs-content{min-width:0}
+.rs-content-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 16px}
+.rs-content-head h2{margin:5px 0 0;font-size:25px}
+.rs-work-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.rs-summary-list{display:grid;gap:0}
+.rs-summary-list p{display:flex;justify-content:space-between;gap:12px;margin:0;padding:12px 0;border-bottom:1px solid #263a59;color:#a9bdd8;font-size:13px}
+.rs-summary-list p:last-child{border:0}
+.rs-summary-list b{color:#f8fafc;text-align:right}
+.rs-store-link{overflow-wrap:anywhere;padding:12px;border:1px solid #365174;border-radius:9px;background:#0b1424;color:#bfdbfe;font-size:13px}
+.rs-action-link{display:inline-flex;margin:4px 0 10px;color:#93c5fd;font-weight:750}
+.rs-cell-sub{display:block;margin-top:4px;color:#8fa5c2;font-size:11px}
+.rs-payment-cell{display:flex;gap:6px;min-width:180px}
+.rs-payment-cell input{min-width:90px;width:100%;padding:8px;border:1px solid #365174;border-radius:7px;background:#0b1424;color:#fff}
+.rs-payment-cell button{padding:8px 10px}
+.rs-note{padding:12px 14px;border:1px solid #365174;border-radius:10px;background:#13233b;color:#bfdbfe;font-size:12px;line-height:1.6}
+.rs-table-wrap{overflow-x:auto}
+.rs-table-wrap table{width:100%;border-collapse:collapse;font-size:12px}
+.rs-table-wrap th,.rs-table-wrap td{padding:12px 10px;border-bottom:1px solid #263a59;text-align:left;white-space:nowrap}
+.rs-table-wrap th{color:#93c5fd;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.rs-table-wrap td{color:#dce7f5}
+.rs-table-wrap td input{max-width:150px;padding:8px;border:1px solid #365174;border-radius:7px;background:#0b1424;color:#fff}
+.rs-status{display:inline-block;padding:5px 8px;border-radius:20px;background:#334155;color:#e2e8f0;font-size:10px;text-transform:capitalize}
+.rs-status.approved,.rs-status.paid,.rs-status.completed{background:#164e63;color:#cffafe}
+.rs-status.rejected,.rs-status.cancelled,.rs-status.failed{background:#7f1d1d;color:#fecaca}
+.rs-status.payment_submitted,.rs-status.pending{background:#1e3a8a;color:#bfdbfe}
+.rs-panel>button,.rs-content button:not(.rs-outline):not(.rs-sidebar button){cursor:pointer}
+@media(max-width:850px){.rs-workspace{grid-template-columns:1fr}.rs-sidebar{position:static;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}.rs-side-label,.rs-side-footer{grid-column:1/-1}.rs-sidebar>button{font-size:11px;padding:10px 7px}.rs-work-grid{grid-template-columns:1fr}.rs-content-head h2{font-size:21px}}
+@media(max-width:480px){.rs-sidebar{grid-template-columns:1fr 1fr}.rs-content-head{align-items:flex-start}.rs-content-head h2{font-size:19px}.rs-payment-cell{min-width:220px}}
