@@ -392,7 +392,8 @@ export default function App() {
     const webApp = (window as Window & { Telegram?: { WebApp?: { initData?: string; initDataUnsafe?: { user?: { id?: number } } } } }).Telegram?.WebApp;
     const initData = webApp?.initData || "";
     setTelegramInitData(initData);
-    setTelegramCustomerId(webApp?.initDataUnsafe?.user?.id ? String(webApp.initDataUnsafe.user.id) : "");
+    // The browser-provided ID is not trusted until the server validates Telegram initData.
+    setTelegramCustomerId("");
   }, []);
 
   async function loadTelegramCustomerAccount() {
@@ -410,6 +411,11 @@ export default function App() {
     } catch (error) { setCustomerMessage(error instanceof Error ? error.message : "Could not load your Telegram account."); }
     finally { setCustomerBusy(false); }
   }
+
+  // Identify Telegram Mini App customers automatically using server-verified initData.
+  useEffect(() => {
+    if (telegramInitData) void loadTelegramCustomerAccount();
+  }, [telegramInitData]);
 
   async function saveCustomerProfile(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -855,9 +861,7 @@ export default function App() {
                 <h3>Continue with Telegram</h3>
                 <p className="customer-account-intro">Your Telegram account is your PlugMarket customer account. No Google login, email registration or password needed.</p>
                 {telegramInitData ? (
-                  <button className="admin-primary" disabled={customerBusy} onClick={() => void loadTelegramCustomerAccount()}>
-                    {customerBusy ? "Connecting…" : "Connect Telegram account"}
-                  </button>
+                  <p className="admin-muted" role="status">{customerBusy ? "Verifying your Telegram ID and loading your account…" : "Telegram account verification is starting automatically…"}</p>
                 ) : (
                   <div className="customer-telegram-launch">
                     <p className="admin-muted">This page is open in a regular browser, so Telegram cannot identify your account yet. Open the PlugMarket customer bot, then tap its <strong>Open PlugMarket</strong> button to return here securely.</p>
