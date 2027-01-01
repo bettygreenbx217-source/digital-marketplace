@@ -3,12 +3,13 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 declare global { interface TelegramWebApp { initData?: string; openTelegramLink?: (url: string) => void } interface Window { Telegram?: { WebApp?: TelegramWebApp } } }
 
 const cards = [
-  { icon: "📦", title: "Products", detail: "Create and manage listings", href: "/dashboard/products", tone: "lime" },
-  { icon: "📂", title: "Categories", detail: "Create and manage store categories", href: "/dashboard/products?tab=categories", tone: "blue" },
-  { icon: "➕", title: "Add product", detail: "Add a new product or service", href: "/dashboard/products", tone: "violet" },
-  { icon: "🧾", title: "Orders", detail: "Review recent customer orders", href: "#pm-order-management", tone: "amber" },
+  { icon: "🤝", title: "Resellers", detail: "Approve resellers and verify wholesale purchases", href: "#pm-reseller-management", tone: "lime" },
+  { icon: "🧾", title: "Orders", detail: "Verify customer payments and manage orders", href: "#pm-order-management", tone: "amber" },
+  { icon: "📦", title: "Products & prices", detail: "Set wholesale and recommended retail prices", href: "/dashboard/products", tone: "blue" },
+  { icon: "🛒", title: "Wholesale orders", detail: "Verify reseller stock purchases", href: "#pm-reseller-management", tone: "violet" },
   { icon: "📊", title: "Stock", detail: "Manage product quantities", href: "/dashboard/products", tone: "cyan" },
-  { icon: "🎟️", title: "Slots", detail: "Manage available service slots", href: "/dashboard/products", tone: "pink" },
+  { icon: "📂", title: "Categories", detail: "Organise the reseller product catalogue", href: "/dashboard/products?tab=categories", tone: "pink" },
+  { icon: "➕", title: "Add product", detail: "Add a product to the resale catalogue", href: "/dashboard/products", tone: "lime" },
 ];
 
 
@@ -139,6 +140,39 @@ function OrderManagement() {
   </section>;
 }
 
+
+type ResellerApplication={id:string;user_id:string|null;full_name:string;business_name:string|null;email:string|null;phone:string;details:string;status:string;created_at:string};
+type StockOrder={id:string;order_number:string;reseller_id:string;total_amount:number|string;status:string;payment_reference:string|null;admin_note:string|null;created_at:string;reseller:{display_name:string;reseller_code:string}|null;items:Array<{id:string;product_name:string;unit_wholesale_price:number|string;quantity:number;line_total:number|string}>};
+function ResellerManagement(){
+ const [applications,setApplications]=useState<ResellerApplication[]>([]);
+ const [orders,setOrders]=useState<StockOrder[]>([]);
+ const [busy,setBusy]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState("");
+ async function resellerRequest(action:string,extra:Record<string,unknown>={}){
+  const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
+  if(!initData)throw new Error("Open this dashboard inside ShopNigeria_bot to manage reseller accounts.");
+  const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/reseller-program-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Reseller request failed.");return result.data;
+ }
+ async function adminRequest(action:string,extra:Record<string,unknown>={}){
+  const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
+  if(!initData)throw new Error("Open this dashboard inside ShopNigeria_bot to review wholesale orders.");
+  const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||"Admin request failed.");return result.data;
+ }
+ async function load(){setBusy(true);setError("");try{const [resellerData,stockData]=await Promise.all([resellerRequest("resellers_load"),adminRequest("reseller_stock_orders_load")]);setApplications(resellerData.applications||[]);setOrders(stockData||[]);setUpdated(new Date().toLocaleTimeString());}catch(e){setError(e instanceof Error?e.message:"Could not load reseller data.");}finally{setBusy(false);}}
+ useEffect(()=>{void load();const timer=window.setInterval(()=>void load(),45000);return()=>window.clearInterval(timer);},[]);
+ async function applicationDecision(item:ResellerApplication,status:"reviewing"|"approved"|"rejected"){setBusy(true);setError("");try{await resellerRequest("reseller_application_update",{id:item.id,status});await load();}catch(e){setError(e instanceof Error?e.message:"Could not update application.");}finally{setBusy(false);}}
+ async function stockDecision(item:StockOrder,decision:"approved"|"rejected"){const prompt=decision==="approved"?"Confirm the reseller's bank transfer and add the purchased units to their inventory?":"Reject this wholesale stock order?";if(!window.confirm(prompt))return;setBusy(true);setError("");try{await adminRequest("reseller_stock_order_update",{id:item.id,decision});await load();}catch(e){setError(e instanceof Error?e.message:"Could not update wholesale order.");}finally{setBusy(false);}}
+ const fmt=(v:number|string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(v||0));
+ return <section className="pm-reseller-admin" id="pm-reseller-management">
+  <div className="pm-reseller-admin-head"><div><span className="pm-admin-eyebrow">WHOLESALE NETWORK</span><h2>Reseller management</h2><p>Approve reseller applications and verify wholesale stock purchases.</p></div><button onClick={()=>void load()} disabled={busy}>{busy?"Loading…":"↻ Refresh"}</button></div>
+  {error&&<p className="pm-sales-error">{error}</p>}
+  <div className="pm-reseller-admin-block"><h3>Reseller applications · {applications.length}</h3>{applications.length?applications.map(a=><article key={a.id}><div><b>{a.full_name}</b><small>{a.business_name||"Individual"} · {a.email||"No email"} · {a.phone}</small><p>{a.details}</p><span className={"pm-reseller-state "+a.status}>{a.status}</span></div><div className="pm-reseller-actions">{a.status!=="approved"&&<button onClick={()=>void applicationDecision(a,"approved")} disabled={busy}>Approve</button>}{a.status==="pending"&&<button onClick={()=>void applicationDecision(a,"reviewing")} disabled={busy}>Review</button>}{a.status!=="rejected"&&<button className="danger" onClick={()=>void applicationDecision(a,"rejected")} disabled={busy}>Reject</button>}</div></article>):<p className="pm-reseller-empty">No reseller applications yet.</p>}</div>
+  <div className="pm-reseller-admin-block"><h3>Wholesale stock orders · {orders.length}</h3><p className="pm-reseller-help">Approve only after confirming the reseller's payment. Approval automatically adds the purchased quantities to their inventory.</p>{orders.length?orders.map(o=><article key={o.id}><div><b>{o.order_number} · {fmt(o.total_amount)}</b><small>{o.reseller?.display_name||"Reseller"} · {o.reseller?.reseller_code||o.reseller_id} · {new Date(o.created_at).toLocaleString()}</small><p>{(o.items||[]).map(i=>i.product_name+" × "+i.quantity+" @ "+fmt(i.unit_wholesale_price)).join(" · ")}</p><small>Payment reference: {o.payment_reference||"Not submitted"}</small><span className={"pm-reseller-state "+o.status}>{o.status.replaceAll("_"," ")}</span></div>{o.status==="payment_submitted"&&<div className="pm-reseller-actions"><button onClick={()=>void stockDecision(o,"approved")} disabled={busy}>Verify & add stock</button><button className="danger" onClick={()=>void stockDecision(o,"rejected")} disabled={busy}>Reject</button></div>}</article>):<p className="pm-reseller-empty">No wholesale stock orders yet.</p>}</div>
+  <p className="pm-sales-foot">Last synced: {updated||"Not yet synced"}. Stock is credited only after admin verification.</p>
+ </section>;
+}
+
 export default function AdminMiniApp() {
   const [allowed, setAllowed] = useState(false);
   const [password, setPassword] = useState("");
@@ -191,10 +225,11 @@ export default function AdminMiniApp() {
   if (!allowed) return <main className="pm-admin-page"><section className="pm-admin-login"><div className="pm-admin-logo">P</div><span className="pm-admin-eyebrow">PLUGMARKET ADMIN</span><h1>Welcome back</h1><p>Enter your admin password to access the dashboard.</p><form onSubmit={unlock}><label htmlFor="pm-admin-password">Admin password</label><input id="pm-admin-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Enter your password" required/><button type="submit" disabled={busy || !password}>{busy ? "Checking..." : "Unlock Dashboard"}</button></form>{error && <div className="pm-admin-error" role="alert">{error}</div>}<small>Private admin workspace</small></section></main>;
   return <main className="pm-admin-page">
     <header className="pm-admin-header"><div className="pm-admin-brand"><span className="pm-admin-logo">P</span><span>plug<strong>market</strong><small>ADMIN CONTROL CENTER</small></span></div><button className="pm-admin-logout" onClick={() => { sessionStorage.removeItem("pm_admin_unlocked"); setAllowed(false); }}>Log out</button></header>
-    <section className="pm-admin-welcome"><div><span className="pm-admin-eyebrow">WORKSPACE OVERVIEW</span><h1>Welcome back, Admin 👋</h1><p>Everything you need to manage your marketplace.</p></div><div className="pm-admin-orb">✦</div></section>
-    <div className="pm-admin-section-title"><div><span className="pm-admin-eyebrow">QUICK ACTIONS</span><h2>Manage your store</h2></div><span className="pm-admin-count">06 TOOLS</span></div>
+    <section className="pm-admin-welcome"><div><span className="pm-admin-eyebrow">WORKSPACE OVERVIEW</span><h1>Welcome back, Admin 👋</h1><p>Control wholesale prices, reseller stock, storefronts and customer orders.</p></div><div className="pm-admin-orb">✦</div></section>
+    <div className="pm-admin-section-title"><div><span className="pm-admin-eyebrow">QUICK ACTIONS</span><h2>Manage the reseller business</h2></div><span className="pm-admin-count">07 CONTROLS</span></div>
     <section className="pm-admin-grid">{cards.map((card) => <button className={`pm-admin-card pm-${card.tone}`} key={card.title} onClick={() => open(card.href)}><span className="pm-admin-card-icon">{card.icon}</span><span className="pm-admin-card-title">{card.title}</span><span className="pm-admin-card-detail">{card.detail}</span><span className="pm-admin-card-arrow">↗</span></button>)}</section><SalesAnalytics />
     <OrderManagement />
+    <ResellerManagement />
     <footer className="pm-admin-footer"><span>PLUGMARKET · ADMIN</span><span>Secure workspace</span></footer>
   </main>;
 }

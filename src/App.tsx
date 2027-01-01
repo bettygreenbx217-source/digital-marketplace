@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "./lib/supabase";
 import ProductDashboard from "./pages/ProductDashboard";
 import AdminMiniApp from "./pages/AdminMiniApp";
-import GrowthDashboard from "./pages/GrowthDashboard";
+import ResellerDashboard from "./pages/ResellerDashboard";
+import ResellerStorefront from "./pages/ResellerStorefront";
 import CategoryIcon from "./components/CategoryIcon";
 
 type Language = "en" | "fr" | "es";
@@ -44,8 +45,11 @@ export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
-  const growthRoute = currentPath.match(/^\/grow\/(seller|affiliate|partner|advertiser|logistics)$/);
-  if (growthRoute) return <GrowthDashboard program={growthRoute[1] as "seller" | "affiliate" | "partner" | "advertiser" | "logistics"} />;
+  if (currentPath === "/reseller" || currentPath === "/reseller/dashboard") return <ResellerDashboard />;
+  if (currentPath.startsWith("/store/")) return <ResellerStorefront slug={decodeURIComponent(currentPath.slice("/store/".length))} />;
+  const legacyGrowthRoute = currentPath.startsWith("/grow/");
+  if (legacyGrowthRoute) return <ResellerDashboard />;
+  const [referralCode] = useState(() => { const params = new URLSearchParams(window.location.search); const incoming = (params.get("ref") || "").trim().toUpperCase(); if (incoming) window.localStorage.setItem("plugmarket-referral-code", incoming); return incoming || window.localStorage.getItem("plugmarket-referral-code") || ""; });
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
   useEffect(() => { window.localStorage.setItem("plugmarket-language", language); }, [language]);
@@ -210,6 +214,8 @@ export default function App() {
   const [paymentReference, setPaymentReference] = useState("");
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [checkoutBusy, setCheckoutBusy] = useState(false);
+  const [resellerCheckout, setResellerCheckout] = useState<{reseller_id:string;retail_price:number;quantity:number}|null>(null);
+  const [resellerCheckoutLoading, setResellerCheckoutLoading] = useState(false);
   const [checkoutMessage, setCheckoutMessage] = useState("");
   const [submittedOrder, setSubmittedOrder] = useState("");
   const [customerProfileOpen, setCustomerProfileOpen] = useState(false);
@@ -219,10 +225,6 @@ export default function App() {
   const [customerMessage, setCustomerMessage] = useState("");
   const [customerProfile, setCustomerProfile] = useState<{ full_name: string; phone: string }>({ full_name: "", phone: "" });
   const [customerOrders, setCustomerOrders] = useState<Array<{ id: string; order_number: string; total_amount: number; status: string; payment_status: string; created_at: string }>>([]);
-  const [growthType, setGrowthType] = useState<"seller" | "affiliate" | "partner" | "advertiser" | "logistics" | null>(null);
-  const [growthForm, setGrowthForm] = useState({ full_name: "", business_name: "", email: "", phone: "", website: "", details: "" });
-  const [growthBusy, setGrowthBusy] = useState(false);
-  const [growthMessage, setGrowthMessage] = useState("");
   const [growthApplications, setGrowthApplications] = useState<Array<{id:string;application_type:string;full_name:string;business_name:string|null;email:string|null;phone:string;status:string;created_at:string}>>([]);
 
   useEffect(() => {
@@ -301,29 +303,6 @@ export default function App() {
     });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
-
-  async function submitGrowthApplication(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!growthType) return;
-    setGrowthBusy(true);
-    setGrowthMessage("");
-    const { error } = await supabase.from("growth_applications").insert({
-      application_type: growthType,
-      full_name: growthForm.full_name.trim(),
-      business_name: growthForm.business_name.trim() || null,
-      email: growthForm.email.trim() || null,
-      phone: growthForm.phone.trim(),
-      website: growthForm.website.trim() || null,
-      details: growthForm.details.trim(),
-      status: "pending"
-    });
-    if (error) setGrowthMessage("We couldn't submit your application. Please try again.");
-    else {
-      setGrowthMessage("Application received! Our team will review it and contact you.");
-      setGrowthForm({ full_name: "", business_name: "", email: "", phone: "", website: "", details: "" });
-    }
-    setGrowthBusy(false);
-  }
 
   async function loadGrowthApplications() {
     const { data, error } = await supabase.from("growth_applications")
@@ -457,7 +436,21 @@ export default function App() {
   const checkoutServiceId = checkoutParams.get("service");
   const isCheckoutRoute = window.location.pathname.replace(/\/+$/, "") === "/checkout";
   const checkoutProduct = products.find((product) => product.id === checkoutProductId);
+  const resellerCheckoutId = checkoutParams.get("reseller_id");
+  useEffect(() => {
+    let active = true;
+    if (!isCheckoutRoute || !resellerCheckoutId || !checkoutProductId) { setResellerCheckout(null); return; }
+    setResellerCheckoutLoading(true);
+    supabase.from("reseller_inventory").select("reseller_id,quantity,retail_price,products(recommended_retail_price,price)").eq("reseller_id", resellerCheckoutId).eq("product_id", checkoutProductId).maybeSingle().then(({data,error}) => {
+      if (!active) return;
+      if (error || !data || Number(data.quantity) < 1) setResellerCheckout(null);
+      else { const productData = Array.isArray(data.products) ? data.products[0] : data.products; setResellerCheckout({reseller_id:data.reseller_id,quantity:Number(data.quantity),retail_price:Number(data.retail_price ?? productData?.recommended_retail_price ?? productData?.price ?? 0)}); }
+      setResellerCheckoutLoading(false);
+    });
+    return () => { active = false; };
+  }, [isCheckoutRoute,resellerCheckoutId,checkoutProductId]);
   const checkoutService = subProducts.find((service) => service.id === checkoutServiceId && service.product_id === checkoutProductId);
+  const checkoutPrice = checkoutService ? Number(checkoutService.price) : resellerCheckoutId ? Number(resellerCheckout?.retail_price ?? checkoutProduct?.price ?? 0) : Number(checkoutProduct?.price ?? 0);
 
   const categoryNames = ["All", ...categories.map((category) => category.name)];
 
@@ -514,7 +507,7 @@ export default function App() {
       const result = await supabase.functions.invoke("submit-order", { body: {
         product_id: checkoutProduct.id, sub_product_id: checkoutService?.id ?? null, customer_name: checkoutName, customer_email: checkoutEmail,
         customer_phone: checkoutPhone, payment_method: paymentMethod, payment_reference: paymentReference,
-        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData
+        receipt_name: receiptFile.name, receipt_type: receiptFile.type, receipt_base64: btoa(binary), telegram_init_data: telegramInitData, referral_code: referralCode, reseller_id: resellerCheckoutId
       }});
       if (result.error) throw result.error;
       if (!result.data?.success) throw new Error(result.data?.error || "Order submission failed.");
@@ -540,18 +533,18 @@ export default function App() {
           <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>{t("Checkout")}</h1>
           {loading ? <p style={{ color: "#aeb7c4" }}>Loading your selected product…</p> :
             loadError ? <p style={{ color: "#ffb4b4" }}>{loadError}</p> :
-            (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService)) ? <div>
-              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : "This product has separate services. Please return and choose the service you want."}</p>
+            (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || (resellerCheckoutId && (resellerCheckoutLoading || !resellerCheckout))) ? <div>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : resellerCheckoutId ? "This reseller does not currently have this product in stock. Return to the store and choose another product." : "This product has separate services. Please return and choose the service you want."}</p>
               <a className="hero-link" href="/">{t("Back to PlugMarket")}</a>
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
               <p style={{ color: "#b7f36b", fontSize: 11, textTransform: "uppercase", letterSpacing: 1 }}>{relationName(checkoutProduct.category) ?? "Digital product"}</p>
               <h2 style={{ font: '600 22px "Space Grotesk"', margin: "8px 0" }}>{checkoutService?.name ?? checkoutProduct.name}</h2>
               <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{checkoutService?.description || checkoutProduct.description || "Digital product from PlugMarket."}</p>
-              <p style={{color:"#aeb7c4",fontSize:12}}>Quality: {checkoutService?.quality ?? checkoutProduct.quality} · Stock: {checkoutService ? checkoutService.stock_quantity ?? "Unlimited" : checkoutProduct.stock_quantity ?? "Unlimited"} · Slots: {checkoutService ? checkoutService.available_slots ?? "Unlimited" : checkoutProduct.slots_available ?? "Unlimited"}</p>
+              <p style={{color:"#aeb7c4",fontSize:12}}>Quality: {checkoutService?.quality ?? checkoutProduct.quality} · Stock: {resellerCheckoutId ? resellerCheckout?.quantity ?? "Checking…" : checkoutService ? checkoutService.stock_quantity ?? "Unlimited" : checkoutProduct.stock_quantity ?? "Unlimited"} · Slots: {checkoutService ? checkoutService.available_slots ?? "Unlimited" : checkoutProduct.slots_available ?? "Unlimited"}</p>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 0", marginTop: 16, borderTop: "1px solid #ffffff18", borderBottom: "1px solid #ffffff18" }}>
                 <span style={{ color: "#aeb7c4" }}>Total</span>
-                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(Number(checkoutService?.price ?? checkoutProduct.price))}</strong>
+                <strong style={{ font: '600 24px "Space Grotesk"' }}>{money(checkoutPrice)}</strong>
               </div>
 
               {!submittedOrder ? <form onSubmit={handleCheckoutSubmit} style={{ display: "grid", gap: 13, marginTop: 22 }}>
@@ -613,13 +606,14 @@ export default function App() {
           <span>plug<span className="brand-light">market</span></span>
         </a>
         {languageSelector}
+          <a className="reseller-entry-link" href="/reseller">Become a reseller ↗</a>
       </header>
 
       {!selectedCategory && <>
-      <section className="featured-section" aria-label="Featured services"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={relationName(product.category)} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover digital tools and services for your business.</div>}</div></section>
+      <section className="featured-section" aria-label="Featured products"><div className="featured-track">{products.slice(0,8).map((product)=><button className="featured-card" key={product.id} onClick={()=>setSelectedProduct(product)}><span className="featured-icon"><CategoryIcon category={relationName(product.category)} productName={product.name} size={42}/></span><span className="featured-copy"><strong>{product.name}</strong><small>From {money(Number(product.price))}</small></span><span className="featured-view">View</span></button>)}{products.length===0&&<div className="featured-empty">Discover products you can buy or resell through Plug Market.</div>}</div></section>
       <section className="catalog-section" id="catalog">
         <div className="section-heading">
-          <div><span className="eyebrow">{t("THE MARKETPLACE")}</span><h2>Categories. <span className="muted-heading">{t("Get straight to it.")}</span></h2></div>
+          <div><span className="eyebrow">WHOLESALE RESELLER CATALOGUE</span><h2>Buy at wholesale. <span className="muted-heading">Sell at your price.</span></h2></div>
           <span className="result-count">{loading ? "Loading…" : `${visibleProducts.length} items`}</span>
         </div>
 
@@ -871,38 +865,15 @@ export default function App() {
         </div>
       )}
 
-      <section className="growth-section" aria-labelledby="growth-title">
-        <div className="growth-heading"><span className="eyebrow">GROW WITH US</span><h2 id="growth-title">Build something bigger with PlugMarket.</h2><p>Whether you sell, refer customers or help businesses grow, there is a place for you here.</p></div>
-        <div className="growth-grid">
-          {([
-            ["seller","Sell on PlugMarket","List your digital products and services and manage customer orders.","▣"],
-            ["affiliate","Earn with PlugMarket","Refer customers and earn commissions on qualifying sales.","↗"],
-            ["partner","Become a Partner","Work with us to bring useful products and services to more people.","◇"],
-            ["advertiser","Advertise with Us","Promote your brand, store or offers to the PlugMarket audience.","◉"],
-            ["logistics","Join as a Logistics Partner","Help sellers deliver orders and support customers.","⌁"]
-          ] as const).map(([type,title,description,icon]) => <button className="growth-card" key={type} type="button" onClick={() => { setGrowthType(type); setGrowthMessage(""); }}>
-            <span className="growth-card-icon">{icon}</span><span className="growth-card-copy"><strong>{title}</strong><small>{description}</small><em>Apply now ↗</em></span>
-          </button>)}
+      <section className="seller-banner reseller-first-banner" aria-label="Become a Plug Market reseller">
+        <div>
+          <span className="eyebrow">PLUG MARKET RESELLER NETWORK</span>
+          <h2>Buy wholesale. Build your own store.</h2>
+          <p>Buy products at wholesale prices, set your selling price, manage your stock and run your own online store.</p>
+          <a className="hero-link" href="/reseller">Become a reseller <span aria-hidden="true">↗</span></a>
         </div>
+        <span className="seller-arrow" aria-hidden="true">↗</span>
       </section>
-
-      {growthType && <div className="admin-overlay growth-overlay" onClick={() => setGrowthType(null)}>
-        <section className="growth-modal" role="dialog" aria-modal="true" aria-labelledby="growth-form-title" onClick={(event) => event.stopPropagation()}>
-          <div className="admin-panel-head"><div><span className="eyebrow">GROW WITH PLUGMARKET</span><h2 id="growth-form-title">{({seller:"Seller application",affiliate:"Affiliate application",partner:"Partnership application",advertiser:"Advertising enquiry",logistics:"Logistics partner application"} as const)[growthType]}</h2></div><button className="admin-close" onClick={() => setGrowthType(null)} aria-label="Close">×</button></div>
-          <p className="growth-form-intro">Tell us a little about yourself. Applications are reviewed by the PlugMarket team before any account or partnership is activated.</p>
-          <a className="growth-dashboard-preview-link" href={"/grow/" + growthType}>Preview the dedicated dashboard for this program ↗</a>
-          <form className="admin-form" onSubmit={submitGrowthApplication}>
-            <label>Full name<input required minLength={2} maxLength={100} value={growthForm.full_name} onChange={e => setGrowthForm({...growthForm,full_name:e.target.value})} autoComplete="name"/></label>
-            <label>Business or brand name <span>(optional)</span><input maxLength={120} value={growthForm.business_name} onChange={e => setGrowthForm({...growthForm,business_name:e.target.value})}/></label>
-            <label>Email address <span>(optional)</span><input type="email" maxLength={254} value={growthForm.email} onChange={e => setGrowthForm({...growthForm,email:e.target.value})} autoComplete="email"/></label>
-            <label>Phone / WhatsApp number<input required minLength={6} maxLength={30} value={growthForm.phone} onChange={e => setGrowthForm({...growthForm,phone:e.target.value})} autoComplete="tel"/></label>
-            <label>Website or social profile <span>(optional)</span><input type="url" maxLength={500} placeholder="https://" value={growthForm.website} onChange={e => setGrowthForm({...growthForm,website:e.target.value})}/></label>
-            <label>{growthType === "seller" ? "What products or services do you want to sell?" : growthType === "affiliate" ? "How do you plan to refer customers?" : growthType === "advertiser" ? "What would you like to promote?" : growthType === "logistics" ? "Which locations and delivery services do you cover?" : "Tell us about the partnership you have in mind."}<textarea required minLength={10} maxLength={2000} rows={4} value={growthForm.details} onChange={e => setGrowthForm({...growthForm,details:e.target.value})}/></label>
-            <button className="admin-primary" disabled={growthBusy}>{growthBusy ? "Submitting…" : "Submit application"}</button>
-            {growthMessage && <p className="growth-message" role="status">{growthMessage}</p>}
-          </form>
-        </section>
-      </div>}
 
       <nav className="bottom-nav" aria-label="Main navigation">
         {["Home", "Catalog", "Search", "Favorites", "Profile"].map((tab) => (
