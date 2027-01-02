@@ -1,12 +1,12 @@
 const categories = [
-  { icon: "◎", name: "Social Media Accounts & Services", detail: "Platform-related services and authorized business asset services" },
-  { icon: "✉", name: "Email Accounts & Services", detail: "Business email, custom-domain email and email infrastructure" },
-  { icon: "⌁", name: "Proxy Services", detail: "Residential and datacenter proxy solutions" },
-  { icon: "◉", name: "Phone Numbers & OTP", detail: "International business numbers and legitimate SMS verification" },
-  { icon: "◈", name: "VPN Services", detail: "Personal and business VPN subscriptions" },
-  { icon: "▣", name: "Gift Cards", detail: "Gaming, shopping and entertainment vouchers" },
-  { icon: "⌘", name: "Domain Services", detail: "Domain requests, registration, DNS and renewals" },
-  { icon: "✧", name: "Digital Tools", detail: "Software, subscriptions and business tools" },
+  { image: "https://images.unsplash.com/photo-1556761175-b413da4baf72?auto=format&fit=crop&w=900&q=80", name: "Social Media Accounts & Services", detail: "Platform-related services and authorized business asset services" },
+  { image: "https://images.unsplash.com/photo-1596526131083-e8c633c948d2?auto=format&fit=crop&w=900&q=80", name: "Email Accounts & Services", detail: "Business email, custom-domain email and email infrastructure" },
+  { image: "https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=80", name: "Proxy Services", detail: "Residential and datacenter proxy solutions" },
+  { image: "https://images.unsplash.com/photo-1511706750435-8b5b4c8f4f5e?auto=format&fit=crop&w=900&q=80", name: "Phone Numbers & OTP", detail: "International business numbers and legitimate SMS verification" },
+  { image: "https://images.unsplash.com/photo-1563013544-824ae1b704d3?auto=format&fit=crop&w=900&q=80", name: "VPN Services", detail: "Personal and business VPN subscriptions" },
+  { image: "https://images.unsplash.com/photo-1607082349566-187342175e2f?auto=format&fit=crop&w=900&q=80", name: "Gift Cards", detail: "Gaming, shopping and entertainment vouchers" },
+  { image: "https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80", name: "Domain Services", detail: "Domain requests, registration, DNS and renewals" },
+  { image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=900&q=80", name: "Digital Tools", detail: "Software, subscriptions and business tools" },
 ];
 
 export default function PlugMarketHome() {
@@ -57,9 +57,9 @@ export default function PlugMarketHome() {
         <div className="pm-home-flow"><article><b>01</b><strong>PlugMarket</strong><small>Supplies wholesale products</small></article><i>→</i><article><b>02</b><strong>Resellers</strong><small>Buy, stock and set retail prices</small></article><i>→</i><article><b>03</b><strong>Customers</strong><small>Shop through reseller links</small></article></div>
       </section>
       <section className="pm-home-section" id="catalogue">
-        <div className="pm-home-section-heading"><div><small>WHOLESALE CATALOGUE</small><h2>Digital products to <span>resell.</span></h2><p>Approved resellers get access to available products, wholesale pricing and stock.</p></div><a href="/reseller">Access reseller marketplace ↗</a></div>
-        <div className="pm-home-category-grid">{categories.map((category) => <article className="pm-home-category" key={category.name}><div>{category.icon}</div><h3>{category.name}</h3><p>{category.detail}</p><span>RESELLER CATALOGUE</span></article>)}</div>
-        <p className="pm-home-catalogue-note">Products are available to approved resellers only. Availability depends on verified supplier stock, delivery capability and applicable platform rules. Account-related listings must have documented ownership and transfer authorization where required.</p>
+        <div className="pm-home-section-heading"><div><small>EXPLORE CATEGORIES</small><h2>Explore digital service <span>categories.</span></h2><p>Discover the types of digital services available through the PlugMarket reseller network.</p></div><a href="/reseller">Access reseller marketplace ↗</a></div>
+        <div className="pm-home-category-grid">{categories.map((category) => <article className="pm-home-category" key={category.name}><div className="pm-home-category-image"><img src={category.image} alt="" loading="lazy" /><span /></div><h3>{category.name}</h3><p>{category.detail}</p><span className="pm-home-category-label">CATEGORY OVERVIEW</span></article>)}</div>
+        <p className="pm-home-catalogue-note">The images above represent service categories, not individual products. Actual product listings, images, descriptions and wholesale prices are shown inside the approved reseller dashboard.</p>
       </section>
       <section className="pm-home-how" id="how-it-works">
         <div className="pm-home-how-heading"><small>GET STARTED</small><h2>Start your digital<br /><span>reseller business.</span></h2><p>You don't need to build a marketplace from scratch. PlugMarket provides the wholesale catalogue and storefront tools.</p><a className="pm-home-button" href="/reseller">Apply to join PlugMarket <span>↗</span></a></div>
