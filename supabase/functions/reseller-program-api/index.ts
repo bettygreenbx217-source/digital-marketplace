@@ -34,14 +34,8 @@ Deno.serve(async(req:Request)=>{
   let data:unknown;
   switch(String(input.action??"")){
    case "resellers_load":{
-    const [applications,accounts,payouts,products,settings]=await Promise.all([
-     db("growth_applications?select=id,user_id,full_name,business_name,email,phone,details,status,created_at&application_type=eq.reseller&order=created_at.desc&limit=200"),
-     db("reseller_accounts?select=user_id,reseller_code,display_name,status,approved_at&order=created_at.desc"),
-     db("reseller_payout_requests?select=id,reseller_id,amount_ngn,bank_name,account_name,account_number,status,created_at&order=created_at.desc&limit=200"),
-     db("products?select=id,name,price,status&status=eq.active&order=name.asc"),
-     db("reseller_products?select=product_id,commission_ngn,is_available")
-    ]);
-    data={applications,accounts,payouts,products,resellerProducts:settings};break;
+    const applications=await db("growth_applications?select=id,user_id,full_name,business_name,email,phone,details,status,created_at&application_type=eq.reseller&order=created_at.desc&limit=200");
+    data={applications};break;
    }
    case "reseller_application_update":{
     const status=String(input.status??"");if(!["reviewing","approved","rejected"].includes(status))throw new Error("Invalid application status.");
