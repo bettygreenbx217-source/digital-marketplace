@@ -30,7 +30,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return reply({error:"Method not allowed."},405,origin);
  if(origin&&!origins.has(origin))return reply({error:"Origin not allowed."},403,origin);
  try{
-  const input=await req.json();if(!(await authorized(String(input.initData??""))))return reply({error:"Open the admin dashboard from ShopNigeria_bot to continue."},401,origin);
+  const input=await req.json();if(!(await authorized(String(input.initData??""))))return reply({error:"Open the admin dashboard from the official PlugMarket admin bot to continue."},401,origin);
   let data:unknown;
   switch(String(input.action??"")){
    case "resellers_load":{
