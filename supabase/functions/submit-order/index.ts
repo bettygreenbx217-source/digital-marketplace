@@ -65,8 +65,20 @@ Deno.serve(async (req: Request) => {
       .select("id,name,price,recommended_retail_price,stock_quantity,slots_available,status").eq("id", product_id).single();
     if (productError || !product || product.status !== "active") return json({ error: "This product is not available." }, 404);
 
+    if (!reseller_id) return json({ error: "Customers must place orders through an approved reseller storefront." }, 400);
+    const { data: reseller, error: resellerError } = await admin.from("reseller_accounts")
+      .select("user_id,status").eq("user_id", reseller_id).eq("status", "approved").maybeSingle();
+    if (resellerError || !reseller) return json({ error: "This reseller account is not approved." }, 403);
+    const { data: store, error: storeError } = await admin.from("reseller_stores")
+      .select("reseller_id,is_published").eq("reseller_id", reseller_id).eq("is_published", true).maybeSingle();
+    if (storeError || !store) return json({ error: "This reseller storefront is not available." }, 404);
+    const { data: resellerStock, error: resellerStockError } = await admin.from("reseller_inventory")
+      .select("reseller_id,product_id,quantity,retail_price").eq("reseller_id", reseller_id).eq("product_id", product.id).maybeSingle();
+    if (resellerStockError || !resellerStock || Number(resellerStock.quantity) < 1) return json({ error: "This reseller is out of stock for this product." }, 409);
+    if (sub_product_id) return json({ error: "This service option is not yet enabled for reseller storefront checkout." }, 400);
+
     let selectedName = product.name;
-    let selectedPrice = Number(product.price);
+    let selectedPrice = Number(resellerStock.retail_price ?? product.recommended_retail_price ?? product.price);
     let selectedServiceId: string | null = null;
     if (sub_product_id) {
       const { data: service, error: serviceError } = await admin.from("sub_products")
@@ -79,17 +91,6 @@ Deno.serve(async (req: Request) => {
       selectedName = service.name;
       selectedPrice = Number(service.price);
       selectedServiceId = service.id;
-    } else if (reseller_id) {
-      const { data: resellerStock, error: resellerStockError } = await admin.from("reseller_inventory")
-        .select("reseller_id,product_id,quantity,retail_price").eq("reseller_id", reseller_id).eq("product_id", product.id).maybeSingle();
-      if (resellerStockError || !resellerStock || Number(resellerStock.quantity) < 1) return json({ error: "This reseller is out of stock for this product." }, 409);
-      const { data: store } = await admin.from("reseller_stores").select("reseller_id,is_published").eq("reseller_id", reseller_id).eq("is_published", true).maybeSingle();
-      if (!store) return json({ error: "This reseller storefront is not available." }, 404);
-      const { data: reseller } = await admin.from("reseller_accounts").select("user_id,status").eq("user_id", reseller_id).eq("status", "approved").maybeSingle();
-      if (!reseller) return json({ error: "This reseller account is not approved." }, 403);
-      selectedPrice = Number(resellerStock.retail_price ?? product.recommended_retail_price ?? product.price);
-    } else if ((product.stock_quantity !== null && product.stock_quantity < 1) || (product.slots_available !== null && product.slots_available < 1)) {
-      return json({ error: "This product is out of stock." }, 409);
     }
 
     const orderPayload = {
