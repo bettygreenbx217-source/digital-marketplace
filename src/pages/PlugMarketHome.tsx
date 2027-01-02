@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 const categories = [
   { icon: "◎", name: "Social Media Accounts & Services", detail: "Platform-related services and authorized business asset services" },
   { icon: "✉", name: "Email Accounts & Services", detail: "Business email, custom-domain email and email infrastructure" },
@@ -22,7 +24,7 @@ export default function PlugMarketHome() {
           <div className="pm-home-eyebrow"><i /> THE DIGITAL WHOLESALE NETWORK</div>
           <h1>Buy wholesale.<br /><em>Build your store.</em><br />Sell your way.</h1>
           <p>PlugMarket gives approved resellers access to digital products and services they can stock, price and sell through their own online storefront.</p>
-          <div className="pm-home-hero-actions"><a className="pm-home-button" href="/reseller">Apply to become a reseller <span>↗</span></a><a className="pm-home-text-link" href="#how-it-works">See how it works <span>↓</span></a></div>
+          <div className="pm-home-hero-actions"><a className="pm-home-button" href="/reseller">Apply to become a reseller <span>↗</span></a><a className="pm-home-text-link" href="#pm-home-video">Watch the PlugMarket tour <span>▶</span></a></div>
           <div className="pm-home-proof"><span>✓</span> Reseller approval required <span>·</span> Your own storefront <span>·</span> Wholesale access</div>
         </div>
         <div className="pm-home-hero-visual" aria-hidden="true">
@@ -37,6 +39,19 @@ export default function PlugMarketHome() {
           </div>
           <div className="pm-home-float pm-home-float-one"><span>↗</span><div><b>Set your price</b><small>Choose your retail margin</small></div></div>
           <div className="pm-home-float pm-home-float-two"><span>▣</span><div><b>Your own store</b><small>Share one simple link</small></div></div>
+        </div>
+      </section>
+      <section className="pm-home-video-section" id="pm-home-video">
+        <div className="pm-home-video-copy">
+          <small>SEE THE PLATFORM</small>
+          <h2>One network.<br /><span>Your own digital store.</span></h2>
+          <p>Take a closer look at how PlugMarket connects wholesale products, reseller storefronts and customer orders in one place.</p>
+          <div className="pm-home-video-points"><span>✓ Wholesale product access</span><span>✓ Your own branded storefront</span><span>✓ Orders and stock in one dashboard</span></div>
+        </div>
+        <div className="pm-home-video-frame">
+          <video controls playsInline preload="metadata" poster="/plugmarket-video-poster.jpg" onError={(event) => { const el = event.currentTarget; el.style.display = "none"; const fallback = el.parentElement?.querySelector<HTMLElement>(".pm-home-video-fallback"); if (fallback) fallback.hidden = false; }} src="/api/promo-video">Your browser does not support video playback.</video>
+          <div className="pm-home-video-fallback" hidden><div className="pm-home-video-play">▶</div><strong>PlugMarket video is ready to publish</strong><p>Upload the MP4 in the private media manager and it will appear here automatically.</p><a href="/admin/video">Open video manager ↗</a></div>
+          <div className="pm-home-video-caption"><span>PLUGMARKET WALKTHROUGH</span><b>WHOLESALE → RESELL → GROW</b></div>
         </div>
       </section>
       <section className="pm-home-model">
