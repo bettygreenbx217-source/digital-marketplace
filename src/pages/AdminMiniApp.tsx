@@ -39,8 +39,7 @@ function SalesAnalytics() {
   useEffect(() => {
     let active = true;
     const load = async () => {
-      const initData = sessionStorage.getItem("pm_telegram_init_data") || "";
-      if (!initData) { if(active) setError("Open this admin dashboard from ShopNigeria_bot to load protected sales data."); return; }
+      const initData = await getTelegramInitData();
       try {
         const response = await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api", {
           method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({action:"sales_analytics",initData})
@@ -102,8 +101,7 @@ function OrderManagement() {
   const [updated,setUpdated]=useState("");
   const [loading,setLoading]=useState(false);
   async function request(action:string,extra:Record<string,unknown>={}) {
-    const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
-    if(!initData) throw new Error("Open this dashboard inside ShopNigeria_bot to access protected orders.");
+    const initData=await getTelegramInitData();
     const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api",{
       method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})
     });
@@ -162,14 +160,12 @@ function ResellerManagement(){
  const [orders,setOrders]=useState<StockOrder[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState("");
  async function resellerRequest(action:string,extra:Record<string,unknown>={}){
-  const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
-  if(!initData)throw new Error("Open this dashboard inside ShopNigeria_bot to manage reseller accounts.");
+  const initData=await getTelegramInitData();
   const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/reseller-program-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"Reseller request failed.");return result.data;
  }
  async function adminRequest(action:string,extra:Record<string,unknown>={}){
-  const initData=sessionStorage.getItem("pm_telegram_init_data")||"";
-  if(!initData)throw new Error("Open this dashboard inside ShopNigeria_bot to review wholesale orders.");
+  const initData=await getTelegramInitData();
   const response=await fetch("https://khqecvuauvsrqvmebsae.supabase.co/functions/v1/admin-dashboard-api",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action,initData,...extra})});
   const result=await response.json();if(!response.ok)throw new Error(result.error||"Admin request failed.");return result.data;
  }
