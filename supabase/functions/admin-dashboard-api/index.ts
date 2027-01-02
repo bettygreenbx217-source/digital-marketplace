@@ -192,7 +192,7 @@ Deno.serve(async (req: Request) => {
       case "suppliers_load": {
         const [suppliers, submissions] = await Promise.all([
           db("supplier_profiles?select=id,user_id,business_name,contact_email,country_code,website,business_description,status,admin_note,created_at&order=created_at.desc&limit=300"),
-          db("supplier_product_submissions?select=id,supplier_id,category_id,product_name,description,requested_wholesale_price,recommended_retail_price,currency,available_quantity,fulfilment_method,supplier_product_reference,compliance_notes,status,admin_note,product_id,created_at&order=created_at.desc&limit=500"),
+          db("supplier_product_submissions?select=id,supplier_id,category_id,product_name,description,image_url,requested_wholesale_price,recommended_retail_price,currency,available_quantity,fulfilment_method,supplier_product_reference,compliance_notes,status,admin_note,product_id,created_at&order=created_at.desc&limit=500"),
         ]);
         data = { suppliers, submissions };
         break;
@@ -232,7 +232,7 @@ Deno.serve(async (req: Request) => {
             recommended_retail_price: submission.recommended_retail_price == null ? null : Number(submission.recommended_retail_price),
             currency: String(submission.currency ?? "USD"),
             category_id: safeId(submission.category_id),
-            image_url: null,
+            image_url: submission.image_url ?? null,
             stock_quantity: submission.available_quantity == null ? null : Number(submission.available_quantity),
             slots_available: null,
             quality: "Standard",
