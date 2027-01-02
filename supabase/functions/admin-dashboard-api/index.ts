@@ -189,6 +189,25 @@ Deno.serve(async (req: Request) => {
         });
         break;
       }
+      case "domain_requests_load": {
+        data = await db("domain_requests?select=id,reseller_id,request_type,domain_name,registration_years,requested_for,customer_name,customer_email,customer_phone,notes,status,quoted_price,admin_note,registrar_reference,created_at,reseller:reseller_accounts(display_name,reseller_code)&order=created_at.desc&limit=500");
+        break;
+      }
+      case "domain_request_update": {
+        const id = safeId(input.id);
+        const status = String(input.status ?? "");
+        if (!["pending","quoted","awaiting_payment","in_progress","completed","rejected"].includes(status)) throw new Error("Invalid domain request status.");
+        const price = input.quoted_price === "" || input.quoted_price == null ? null : Number(input.quoted_price);
+        if (price !== null && (!Number.isFinite(price) || price < 0)) throw new Error("Enter a valid quote amount.");
+        data = await db("domain_requests?id=eq." + id, "PATCH", {
+          status,
+          quoted_price: price,
+          admin_note: String(input.admin_note ?? "").trim().slice(0, 1000) || null,
+          registrar_reference: String(input.registrar_reference ?? "").trim().slice(0, 250) || null,
+          updated_at: new Date().toISOString(),
+        });
+        break;
+      }
       case "suppliers_load": {
         const [suppliers, submissions] = await Promise.all([
           db("supplier_profiles?select=id,user_id,business_name,contact_email,country_code,website,business_description,status,admin_note,created_at&order=created_at.desc&limit=300"),
