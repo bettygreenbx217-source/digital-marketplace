@@ -190,7 +190,13 @@ Deno.serve(async (req: Request) => {
         break;
       }
       case "domain_requests_load": {
-        data = await db("domain_requests?select=id,reseller_id,request_type,domain_name,registration_years,requested_for,customer_name,customer_email,customer_phone,notes,status,quoted_price,admin_note,registrar_reference,created_at,reseller:reseller_accounts(display_name,reseller_code)&order=created_at.desc&limit=500");
+        const requests = await db("domain_requests?select=id,reseller_id,request_type,domain_name,registration_years,requested_for,customer_name,customer_email,customer_phone,notes,status,quoted_price,admin_note,registrar_reference,created_at&order=created_at.desc&limit=500");
+        const resellerIds = [...new Set(requests.map((row: Record<string, unknown>) => String(row.reseller_id)))];
+        const resellers = resellerIds.length
+          ? await db("reseller_accounts?select=user_id,display_name,reseller_code&user_id=in.(" + resellerIds.map(encodeURIComponent).join(",") + ")")
+          : [];
+        const resellerMap = new Map(resellers.map((row: Record<string, unknown>) => [String(row.user_id), row]));
+        data = requests.map((row: Record<string, unknown>) => ({ ...row, reseller: resellerMap.get(String(row.reseller_id)) ?? null }));
         break;
       }
       case "domain_request_update": {
