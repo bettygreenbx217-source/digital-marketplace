@@ -1,5 +1,3 @@
-import { useEffect, useState } from "react";
-
 const categories = [
   { icon: "◎", name: "Social Media Accounts & Services", detail: "Platform-related services and authorized business asset services" },
   { icon: "✉", name: "Email Accounts & Services", detail: "Business email, custom-domain email and email infrastructure" },
