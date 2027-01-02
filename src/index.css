@@ -655,3 +655,24 @@ body{background:#101216;color:#f4f5f7}
 .pm-home-footer>small{grid-column:1/-1;color:#758193;font-size:9px}
 @media(max-width:850px){.pm-home-nav nav{display:none}.pm-home-hero{grid-template-columns:1fr;min-height:auto}.pm-home-hero-copy{padding:65px 0 10px}.pm-home-hero-visual{height:390px}.pm-home-model{grid-template-columns:1fr}.pm-home-how{gap:35px}.pm-home-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.pm-home{width:min(100% - 30px,1180px)}.pm-home-nav{height:70px}.pm-home-actions{gap:10px}.pm-home-login{display:none}.pm-home-button-small{padding:10px 11px;font-size:10px}.pm-home-hero h1{font-size:50px;letter-spacing:-3px}.pm-home-hero-copy>p{font-size:12px}.pm-home-hero-visual{height:330px}.pm-home-dashboard{width:88%;padding:16px}.pm-home-dash-title{font-size:19px;margin:18px 0}.pm-home-float-one{right:-3px;top:38px}.pm-home-float-two{left:-4px;bottom:27px}.pm-home-model{padding:40px 0}.pm-home-flow{grid-template-columns:1fr;gap:8px}.pm-home-flow>i{transform:rotate(90deg);justify-self:center}.pm-home-section{padding:55px 0}.pm-home-section-heading{display:block}.pm-home-section-heading h2{font-size:31px}.pm-home-section-heading>a{display:inline-block;margin-top:18px}.pm-home-category-grid{gap:9px}.pm-home-category{padding:14px;min-height:170px}.pm-home-category h3{font-size:13px}.pm-home-category p{font-size:9px}.pm-home-how{grid-template-columns:1fr;padding:50px 0}.pm-home-how-heading h2{font-size:38px}.pm-home-benefits{grid-template-columns:1fr;gap:12px;padding:42px 0}.pm-home-benefits>div{padding:10px 0}.pm-home-faq{padding:52px 0}.pm-home-footer{grid-template-columns:1fr auto}.pm-home-footer>p{grid-column:1/-1;grid-row:2;margin:0}.pm-home-footer>div{grid-column:1/-1;grid-row:3}.pm-home-footer>small{grid-row:4}}
+
+/* PlugMarket homepage walkthrough */
+.pm-home-video-section{display:grid;grid-template-columns:.8fr 1.2fr;gap:48px;align-items:center;padding:68px 0;border-bottom:1px solid #ffffff12}
+.pm-home-video-copy>small{color:#b7f36b;font-size:9px;letter-spacing:1.5px}
+.pm-home-video-copy h2{font:600 clamp(29px,3.5vw,42px)/1.1 "Space Grotesk";letter-spacing:-1.4px;margin:14px 0}
+.pm-home-video-copy h2 span{color:#b7f36b}
+.pm-home-video-copy>p{max-width:390px;color:#9ba6b6;font-size:12px;line-height:1.8}
+.pm-home-video-points{display:grid;gap:12px;margin-top:25px;color:#cbd5c1;font-size:11px}
+.pm-home-video-points span: first-letter{color:#b7f36b}
+.pm-home-video-frame{position:relative;overflow:hidden;border:1px solid #ffffff20;border-radius:18px;background:linear-gradient(145deg,#1a2633,#0d131c);box-shadow:0 25px 70px #0007;min-height:260px}
+.pm-home-video-frame video{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#090e15}
+.pm-home-video-fallback{min-height:260px;aspect-ratio:16/9;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;background:radial-gradient(ellipse at 50% 30%,#b7f36b20,transparent 58%),linear-gradient(145deg,#1b2633,#0b1119)}
+.pm-home-video-fallback[hidden]{display:none}
+.pm-home-video-play{display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:#b7f36b;color:#111a10;font-size:19px;margin-bottom:17px;box-shadow:0 0 35px #b7f36b45}
+.pm-home-video-fallback strong{font:600 17px "Space Grotesk"}
+.pm-home-video-fallback p{max-width:330px;color:#9ba6b6;font-size:11px;line-height:1.7}
+.pm-home-video-fallback a{color:#c5ff8c;font-size:11px;margin-top:8px}
+.pm-home-video-caption{display:flex;justify-content:space-between;gap:12px;padding:13px 16px;color:#8995a6;font-size:8px;letter-spacing:1.2px}
+.pm-home-video-caption b{color:#c5ff8c;font-weight:600}
+@media(max-width:850px){.pm-home-video-section{grid-template-columns:1fr;gap:25px}}
+@media(max-width:560px){.pm-home-video-section{padding:48px 0}.pm-home-video-caption{font-size:7px}.pm-home-video-frame{min-height:200px}.pm-home-video-fallback{min-height:200px}}
