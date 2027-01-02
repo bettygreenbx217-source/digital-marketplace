@@ -484,3 +484,70 @@ body{background:#101216;color:#f4f5f7}
 .rs-store-brand-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.rs-store-brand-form label{display:grid;gap:7px;color:#aab8b1;font-size:11px}.rs-store-brand-form input,.rs-store-brand-form textarea{width:100%;box-sizing:border-box;padding:11px;border:1px solid #ffffff20;border-radius:9px;background:#0c1317;color:#f4f8f4;font:inherit;font-size:12px}.rs-store-brand-form textarea{min-height:76px;resize:vertical}.rs-store-brand-form label:nth-child(4),.rs-store-brand-form label:nth-child(5){grid-column:1/-1}.rs-store-brand-form input[type=color]{height:42px;padding:4px}.rs-store-brand-form button{padding:12px 16px;border:0;border-radius:9px;background:#b7f36b;color:#11170c;font-weight:800;font-size:12px;cursor:pointer}
 .pm-branded-hero{max-width:1100px;min-height:260px;margin:32px auto 24px;padding:34px;box-sizing:border-box;border:1px solid #ffffff18;border-radius:22px;background-color:#14202b;background-size:cover;background-position:center;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;color:#f6f8fa}.pm-branded-hero .eyebrow{color:var(--store-accent)}.pm-branded-hero h1{margin:10px 0 4px;font:700 clamp(32px,5vw,54px) "Space Grotesk",sans-serif}.pm-branded-hero h2{margin:4px 0 10px;color:var(--store-accent);font-size:17px}.pm-branded-hero p{max-width:650px;color:#d0d8df;font-size:13px;line-height:1.7}.pm-branded-hero .pm-store-welcome{padding:10px 13px;border-left:3px solid var(--store-accent);background:#ffffff10}.pm-store-logo{width:72px;height:72px;object-fit:cover;border-radius:16px;margin-bottom:15px;background:#fff}.pm-storefront .product-card strong{color:var(--store-accent)}.pm-storefront .hero-link{background:var(--store-accent);color:#101710}.pm-storefront .rs-footer a{color:var(--store-accent)}
 @media(max-width:650px){.rs-store-brand-form{grid-template-columns:1fr}.rs-store-brand-form label:nth-child(4),.rs-store-brand-form label:nth-child(5){grid-column:auto}.pm-branded-hero{margin:20px 14px;padding:23px;min-height:230px}.pm-branded-hero h1{font-size:35px}}
+
+
+/* Reseller dashboard responsive workspace refresh */
+.rs-workspace{display:grid;grid-template-columns:224px minmax(0,1fr);gap:18px;align-items:start;margin-top:22px}
+.rs-sidebar{position:sticky;top:16px;display:flex;flex-direction:column;gap:6px;min-width:0;padding:14px;border:1px solid #26394c;border-radius:16px;background:linear-gradient(160deg,#14243a,#101b2b)}
+.rs-side-label{padding:7px 10px 12px;color:#91b7df;font-size:9px;font-weight:900;letter-spacing:1.8px}
+.rs-sidebar button{display:flex;align-items:center;gap:11px;width:100%;min-height:42px;padding:10px 11px;border:1px solid transparent;border-radius:9px;background:transparent;color:#b8c9dd;text-align:left;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;transition:background .18s,border-color .18s,color .18s}
+.rs-sidebar button span{display:grid;place-items:center;width:22px;flex:0 0 22px;color:#8db9e8;font-size:17px}
+.rs-sidebar button:hover{background:#ffffff0a;color:#fff}
+.rs-sidebar button.active{border-color:#416ca8;background:#1b365c;color:#fff;box-shadow:inset 3px 0 #78aef0}
+.rs-side-footer{display:grid;gap:5px;margin-top:12px;padding:13px 9px 4px;border-top:1px solid #ffffff18;color:#8fa2b8;font-size:10px}
+.rs-side-footer b{color:#b9d7fa;font-size:11px}
+.rs-content{min-width:0;padding:0 0 18px}
+.rs-content-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 0 15px;padding:17px 19px;border:1px solid #26394c;border-radius:14px;background:linear-gradient(110deg,#172943,#121d2b)}
+.rs-content-head h2{margin:5px 0 0;color:#f4f7fb;font:650 21px "Space Grotesk",Inter,sans-serif;letter-spacing:-.4px}
+.rs-content-head .rs-eyebrow{color:#8eb9ed}
+.rs-panel{border-color:#25364a;background:#121d2b;box-shadow:0 8px 26px #00000012}
+.rs-panel-head h3{color:#f2f6fb}
+.rs-panel-head p,.rs-panel .rs-note{color:#9aacc1}
+.rs-metrics article{border-color:#293d55;background:linear-gradient(145deg,#172943,#121e2d);min-width:0}
+.rs-metrics small{color:#9db1c8;letter-spacing:.2px}
+.rs-metrics strong{color:#f3f7fc;overflow-wrap:anywhere}
+.rs-summary-list p{display:flex;justify-content:space-between;gap:12px;padding:11px 0;margin:0;border-bottom:1px solid #ffffff12;color:#aebdd0;font-size:12px}
+.rs-summary-list p:last-child{border-bottom:0}
+.rs-summary-list b{color:#f4f7fb}
+.rs-action-link{display:inline-flex;margin-top:8px;padding:10px 13px;border:1px solid #4774ad;border-radius:9px;background:#1b3657;color:#c5ddfa;text-decoration:none;font-size:11px;font-weight:800}
+.rs-dash-head{padding:17px 19px;border:1px solid #25384e;border-radius:15px;background:linear-gradient(110deg,#172943,#111c2b)}
+.rs-dash-head .rs-eyebrow{color:#8eb9ed}
+.rs-dash-head h2{color:#f5f8fc}
+.rs-dash-head p{color:#a8b9cc}
+.rs-outline{font:600 11px Inter,system-ui,sans-serif}
+.rs-products article{border-color:#293b51;background:#ffffff04}
+.rs-products strong{color:#edf4fc}
+.rs-table-wrap th{color:#91a8c2}
+.rs-table-wrap td{color:#d5dfeb}
+.rs-hero.rs-hero-compact{display:none}
+@media(max-width:760px){
+ .rs-page{padding:0 13px 22px}
+ .rs-hero{margin-top:15px}
+ .rs-dashboard{margin:15px auto}
+ .rs-dash-head{padding:14px;align-items:flex-start}
+ .rs-dash-head h2{font-size:19px}
+ .rs-workspace{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+ .rs-sidebar{position:static;display:flex;flex-direction:row;align-items:center;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;padding:9px;border-radius:12px;scrollbar-width:none}
+ .rs-sidebar::-webkit-scrollbar{display:none}
+ .rs-side-label,.rs-side-footer{display:none}
+ .rs-sidebar button{width:auto;min-width:max-content;min-height:39px;flex:0 0 auto;padding:9px 11px;font-size:11px;border-radius:8px}
+ .rs-sidebar button span{width:auto;flex-basis:auto;font-size:15px}
+ .rs-sidebar button.active{box-shadow:inset 0 -2px #78aef0}
+ .rs-content-head{padding:13px 14px;margin-bottom:11px}
+ .rs-content-head h2{font-size:18px}
+ .rs-metrics{gap:8px;margin:12px 0}
+ .rs-metrics article{padding:12px;gap:6px}
+ .rs-metrics strong{font-size:18px}
+ .rs-panel{margin:10px 0;padding:13px}
+ .rs-panel-head h3{font-size:17px}
+ .rs-summary-list p{font-size:11px}
+ .rs-products article{align-items:flex-start}
+ .rs-table-wrap{margin:0 -3px}
+}
+@media(max-width:420px){
+ .rs-dash-head{gap:8px}
+ .rs-dash-head .rs-outline{padding:8px;font-size:10px}
+ .rs-sidebar button{padding:8px 9px;font-size:10px}
+ .rs-metrics strong{font-size:16px}
+ .rs-content-head .rs-outline{padding:8px}
+}
