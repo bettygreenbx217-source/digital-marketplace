@@ -64,7 +64,10 @@ export default function ProductDashboard() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [ordersLoading, setOrdersLoading] = useState(false);
   const [orderFilter, setOrderFilter] = useState("all");
-  const [orderBusy, setOrderBusy] = useState<string | null>(null);\n  const [supplierProfiles,setSupplierProfiles]=useState<SupplierProfile[]>([]);\n  const [supplierSubmissions,setSupplierSubmissions]=useState<SupplierSubmission[]>([]);\n  const [suppliersLoading,setSuppliersLoading]=useState(false);
+  const [orderBusy, setOrderBusy] = useState<string | null>(null);
+  const [supplierProfiles,setSupplierProfiles]=useState<SupplierProfile[]>([]);
+  const [supplierSubmissions,setSupplierSubmissions]=useState<SupplierSubmission[]>([]);
+  const [suppliersLoading,setSuppliersLoading]=useState(false);
 
   const loadData = useCallback(async () => {
     const data = await adminRequest("load");
@@ -77,7 +80,7 @@ export default function ProductDashboard() {
   useEffect(() => {
     let live = true;
     (async () => {
-      try { await loadData(); await loadOrders(); }
+      try { await loadData(); await loadOrders(); if (activeTab === "suppliers") await loadSuppliers(); }
       catch (e) { if (live) setError(e instanceof Error ? e.message : "Could not verify Telegram admin access."); }
       finally { if (live) setChecking(false); }
     })();
@@ -181,7 +184,27 @@ export default function ProductDashboard() {
     catch(e) { setError(e instanceof Error ? e.message : "Could not delete subcategory."); } finally { setBusy(false); }
   }
 
-  async function loadSuppliers() {\n    setSuppliersLoading(true); setError("");\n    try { const data=await adminRequest("suppliers_load"); setSupplierProfiles((data.suppliers??[]) as SupplierProfile[]); setSupplierSubmissions((data.submissions??[]) as SupplierSubmission[]); }\n    catch(e) { setError(e instanceof Error?e.message:"Could not load suppliers."); }\n    finally { setSuppliersLoading(false); }\n  }\n  async function reviewSupplier(s:SupplierProfile,status:"approved"|"rejected"|"suspended") {\n    if(!window.confirm((status==="approved"?"Approve ":status==="rejected"?"Reject ":"Suspend ")+s.business_name+"?"))return;\n    setBusy(true);setError("");setNotice("");\n    try { await adminRequest("supplier_profile_update",{id:s.id,status});setNotice("Supplier status updated.");await loadSuppliers(); }\n    catch(e){setError(e instanceof Error?e.message:"Could not update supplier.");}finally{setBusy(false);}\n  }\n  async function reviewSupplierProduct(s:SupplierSubmission,decision:"approved"|"rejected"|"needs_changes") {\n    const prompt=decision==="approved"?"Approve this submission and create a draft product in the catalogue?":decision==="rejected"?"Reject this product submission?":"Send this submission back for changes?";\n    if(!window.confirm(prompt))return;\n    setBusy(true);setError("");setNotice("");\n    try { await adminRequest("supplier_submission_update",{id:s.id,decision});setNotice(decision==="approved"?"Submission approved. A draft product was created; review its price and publish it from Products.":"Submission review saved.");await loadSuppliers();await loadData(); }\n    catch(e){setError(e instanceof Error?e.message:"Could not review product submission.");}finally{setBusy(false);}\n  }\n\n  async function loadOrders() {
+  async function loadSuppliers() {
+    setSuppliersLoading(true); setError("");
+    try { const data=await adminRequest("suppliers_load"); setSupplierProfiles((data.suppliers??[]) as SupplierProfile[]); setSupplierSubmissions((data.submissions??[]) as SupplierSubmission[]); }
+    catch(e) { setError(e instanceof Error?e.message:"Could not load suppliers."); }
+    finally { setSuppliersLoading(false); }
+  }
+  async function reviewSupplier(s:SupplierProfile,status:"approved"|"rejected"|"suspended") {
+    if(!window.confirm((status==="approved"?"Approve ":status==="rejected"?"Reject ":"Suspend ")+s.business_name+"?"))return;
+    setBusy(true);setError("");setNotice("");
+    try { await adminRequest("supplier_profile_update",{id:s.id,status});setNotice("Supplier status updated.");await loadSuppliers(); }
+    catch(e){setError(e instanceof Error?e.message:"Could not update supplier.");}finally{setBusy(false);}
+  }
+  async function reviewSupplierProduct(s:SupplierSubmission,decision:"approved"|"rejected"|"needs_changes") {
+    const prompt=decision==="approved"?"Approve this submission and create a draft product in the catalogue?":decision==="rejected"?"Reject this product submission?":"Send this submission back for changes?";
+    if(!window.confirm(prompt))return;
+    setBusy(true);setError("");setNotice("");
+    try { await adminRequest("supplier_submission_update",{id:s.id,decision});setNotice(decision==="approved"?"Submission approved. A draft product was created; review its price and publish it from Products.":"Submission review saved.");await loadSuppliers();await loadData(); }
+    catch(e){setError(e instanceof Error?e.message:"Could not review product submission.");}finally{setBusy(false);}
+  }
+
+  async function loadOrders() {
     setOrdersLoading(true); setError("");
     try { const data = await adminRequest("orders_load"); setOrders((data ?? []) as Order[]); }
     catch (e) { setError(e instanceof Error ? e.message : "Could not load orders."); }
