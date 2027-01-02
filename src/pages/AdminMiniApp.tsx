@@ -17,6 +17,19 @@ const cards = [
 type SalesOrder = { id:string; status:string; payment_status:string; total_amount:number|string; currency:string; created_at:string };
 type SalesItem = { order_id:string; product_name:string; quantity:number; line_total:number|string };
 type SalesData = { orders:SalesOrder[]; items:SalesItem[] };
+async function getTelegramInitData() {
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const live = window.Telegram?.WebApp?.initData ?? "";
+    const cached = sessionStorage.getItem("pm_telegram_init_data") ?? "";
+    const value = live || cached;
+    if (value) {
+      sessionStorage.setItem("pm_telegram_init_data", value);
+      return value;
+    }
+    await new Promise(resolve => window.setTimeout(resolve, 150));
+  }
+  throw new Error("Open the admin dashboard from the official PlugMarket admin Telegram bot, then try Refresh.");
+}
 const salesMoney = (value:number) => new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(value);
 function SalesAnalytics() {
   const [data,setData] = useState<SalesData>({orders:[],items:[]});
