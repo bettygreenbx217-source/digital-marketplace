@@ -14,7 +14,7 @@ export default function PlugMarketHome() {
     <main className="pm-home">
       <header className="pm-home-nav">
         <a className="pm-home-brand" href="/"><span className="pm-home-mark">P</span><span>plug<span>market</span></span></a>
-        <nav><a href="#how-it-works">How it works</a><a href="#catalogue">Product categories</a><a href="#reseller-faq">FAQ</a></nav>
+        <nav><a href="#how-it-works">How it works</a><a href="#catalogue">Product categories</a><a href="#reseller-faq">FAQ</a><a href="/supplier">Become a supplier</a></nav>
         <div className="pm-home-actions"><a className="pm-home-login" href="/reseller/dashboard">Reseller login</a><a className="pm-home-button pm-home-button-small" href="/reseller">Become a reseller <span>↗</span></a></div>
       </header>
       <section className="pm-home-hero">
@@ -69,7 +69,7 @@ export default function PlugMarketHome() {
         <div><h3>Can I set my own retail prices?</h3><p>Yes. Resellers can set retail prices for eligible products in their inventory.</p></div>
         <div><h3>Does every reseller get a store link?</h3><p>Approved resellers can create and publish their own PlugMarket storefront.</p></div>
       </section>
-      <footer className="pm-home-footer"><a className="pm-home-brand" href="/"><span className="pm-home-mark">P</span><span>plug<span>market</span></span></a><p>We supply. You resell. You grow.</p><div><a href="/reseller">Become a reseller</a><a href="/reseller/dashboard">Reseller login</a></div><small>© {new Date().getFullYear()} PlugMarket. Digital wholesale marketplace.</small></footer>
+      <footer className="pm-home-footer"><a className="pm-home-brand" href="/"><span className="pm-home-mark">P</span><span>plug<span>market</span></span></a><p>We supply. You resell. You grow.</p><div><a href="/reseller">Become a reseller</a><a href="/reseller/dashboard">Reseller login</a><a href="/supplier">Supplier portal</a></div><small>© {new Date().getFullYear()} PlugMarket. Digital wholesale marketplace.</small></footer>
     </main>
   );
 }
