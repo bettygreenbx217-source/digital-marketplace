@@ -39,7 +39,26 @@ Deno.serve(async(req:Request)=>{
    }
    case "reseller_application_update":{
     const status=String(input.status??"");if(!["reviewing","approved","rejected"].includes(status))throw new Error("Invalid application status.");
-    data=await db("growth_applications?id=eq."+id(input.id)+"&application_type=eq.reseller","PATCH",{status});break;
+    const applicationId=id(input.id);
+    const rows=await db("growth_applications?id=eq."+applicationId+"&application_type=eq.reseller&select=id,user_id,full_name,business_name,status");
+    const application=rows[0];
+    if(!application)throw new Error("Reseller application was not found.");
+    if(!application.user_id)throw new Error("This application has no linked user account.");
+    const userId=id(application.user_id);
+    data=await db("growth_applications?id=eq."+applicationId,"PATCH",{status});
+    if(status==="approved"){
+     const displayName=String(application.full_name||application.business_name||"PlugMarket Reseller").trim();
+     const code="PM-"+userId.replace(/-/g,"").slice(0,8).toUpperCase();
+     await db("reseller_accounts?on_conflict=user_id","POST",{user_id:userId,application_id:applicationId,reseller_code:code,display_name:displayName,status:"approved",approved_at:new Date().toISOString()},"resolution=merge-duplicates,return=representation");
+     const storeName=(String(application.business_name||application.full_name||"PlugMarket").trim()+" Store").slice(0,80);
+     const base=storeName.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"").slice(0,30)||"plugmarket-store";
+     const slug=base+"-"+userId.replace(/-/g,"").slice(0,6);
+     await db("reseller_stores?on_conflict=reseller_id","POST",{reseller_id:userId,store_name:storeName,slug,is_published:false},"resolution=ignore-duplicates,return=representation");
+    }else if(status==="rejected"){
+     await db("reseller_accounts?user_id=eq."+userId,"PATCH",{status:"rejected"});
+     await db("reseller_stores?reseller_id=eq."+userId,"PATCH",{is_published:false});
+    }
+    break;
    }
    case "reseller_product_update":{
     const product_id=id(input.product_id),commission_ngn=Number(input.commission_ngn),is_available=Boolean(input.is_available);
