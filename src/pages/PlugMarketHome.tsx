@@ -1,5 +1,3 @@
-import React from "react";
-
 const categories = [
   { icon: "◎", name: "Social Media", detail: "Account-related services and social media tools" },
   { icon: "✉", name: "Email Services", detail: "Business email and email infrastructure" },
