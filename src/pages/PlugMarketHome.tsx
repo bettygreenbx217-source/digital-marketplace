@@ -1,11 +1,11 @@
 const categories = [
-  { icon: "◎", name: "Social Media", detail: "Account-related services and social media tools" },
-  { icon: "✉", name: "Email Services", detail: "Business email and email infrastructure" },
+  { icon: "◎", name: "Social Media Accounts & Services", detail: "Platform-related services and authorized business asset services" },
+  { icon: "✉", name: "Email Accounts & Services", detail: "Business email, custom-domain email and email infrastructure" },
   { icon: "⌁", name: "Proxy Services", detail: "Residential and datacenter proxy solutions" },
-  { icon: "◉", name: "Phone & SMS", detail: "Business numbers and legitimate SMS services" },
-  { icon: "◈", name: "VPN Subscriptions", detail: "Privacy and business VPN plans" },
+  { icon: "◉", name: "Phone Numbers & OTP", detail: "International business numbers and legitimate SMS verification" },
+  { icon: "◈", name: "VPN Services", detail: "Personal and business VPN subscriptions" },
   { icon: "▣", name: "Gift Cards", detail: "Gaming, shopping and entertainment vouchers" },
-  { icon: "⌘", name: "Domains", detail: "Domain registration and renewals" },
+  { icon: "⌘", name: "Domain Services", detail: "Domain requests, registration, DNS and renewals" },
   { icon: "✧", name: "Digital Tools", detail: "Software, subscriptions and business tools" },
 ];
 
@@ -46,7 +46,7 @@ export default function PlugMarketHome() {
       <section className="pm-home-section" id="catalogue">
         <div className="pm-home-section-heading"><div><small>WHOLESALE CATALOGUE</small><h2>Digital products to <span>resell.</span></h2><p>Approved resellers get access to available products, wholesale pricing and stock.</p></div><a href="/reseller">Access reseller marketplace ↗</a></div>
         <div className="pm-home-category-grid">{categories.map((category) => <article className="pm-home-category" key={category.name}><div>{category.icon}</div><h3>{category.name}</h3><p>{category.detail}</p><span>RESELLER CATALOGUE</span></article>)}</div>
-        <p className="pm-home-catalogue-note">Products are available to approved resellers only. Availability depends on supplier stock, authorization and applicable platform rules.</p>
+        <p className="pm-home-catalogue-note">Products are available to approved resellers only. Availability depends on verified supplier stock, delivery capability and applicable platform rules. Account-related listings must have documented ownership and transfer authorization where required.</p>
       </section>
       <section className="pm-home-how" id="how-it-works">
         <div className="pm-home-how-heading"><small>GET STARTED</small><h2>Start your digital<br /><span>reseller business.</span></h2><p>You don't need to build a marketplace from scratch. PlugMarket provides the wholesale catalogue and storefront tools.</p><a className="pm-home-button" href="/reseller">Apply to join PlugMarket <span>↗</span></a></div>
