@@ -7,6 +7,7 @@ const DB_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("PLUGMA
 const allowedOrigins = new Set([
   "https://digital-marketplace-topaz-ten.vercel.app",
   "https://digital-marketplace-topaz.vercel.app",
+  "https://digital-marketplace-topaz.vercel.app",
 ]);
 const corsFor = (origin: string) => ({
   "Access-Control-Allow-Origin": allowedOrigins.has(origin) ? origin : "https://digital-marketplace-topaz-ten.vercel.app",
@@ -185,6 +186,66 @@ Deno.serve(async (req: Request) => {
         data = await db("reseller_stock_orders?id=eq." + id, "PATCH", {
           status: decision,
           admin_note: String(input.admin_note ?? "").trim().slice(0, 500) || null
+        });
+        break;
+      }
+      case "suppliers_load": {
+        const [suppliers, submissions] = await Promise.all([
+          db("supplier_profiles?select=id,user_id,business_name,contact_email,country_code,website,business_description,status,admin_note,created_at&order=created_at.desc&limit=300"),
+          db("supplier_product_submissions?select=id,supplier_id,category_id,product_name,description,requested_wholesale_price,recommended_retail_price,currency,available_quantity,fulfilment_method,supplier_product_reference,compliance_notes,status,admin_note,product_id,created_at&order=created_at.desc&limit=500"),
+        ]);
+        data = { suppliers, submissions };
+        break;
+      }
+      case "supplier_profile_update": {
+        const id = safeId(input.id);
+        const status = String(input.status ?? "");
+        if (!["approved", "rejected", "suspended"].includes(status)) throw new Error("Invalid supplier status.");
+        const current = await db("supplier_profiles?select=id,status&id=eq." + id);
+        if (!current.length) throw new Error("Supplier application not found.");
+        data = await db("supplier_profiles?id=eq." + id, "PATCH", {
+          status,
+          admin_note: String(input.admin_note ?? "").trim().slice(0, 1000) || null,
+          updated_at: new Date().toISOString(),
+        });
+        break;
+      }
+      case "supplier_submission_update": {
+        const id = safeId(input.id);
+        const decision = String(input.decision ?? "");
+        if (!["approved", "rejected", "needs_changes"].includes(decision)) throw new Error("Invalid product submission decision.");
+        const rows = await db("supplier_product_submissions?select=*&id=eq." + id);
+        if (!rows.length) throw new Error("Supplier product submission not found.");
+        const submission = rows[0] as Record<string, unknown>;
+        let productId = submission.product_id ? safeId(submission.product_id) : null;
+        if (decision === "approved" && !productId) {
+          const base = String(submission.product_name ?? "supplier-product").toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48) || "supplier-product";
+          const slug = base + "-" + id.slice(0, 6);
+          const price = Number(submission.requested_wholesale_price);
+          if (!Number.isFinite(price) || price < 0) throw new Error("Submission has an invalid wholesale price.");
+          const created = await db("products", "POST", {
+            name: String(submission.product_name),
+            slug,
+            description: submission.description ?? null,
+            price,
+            wholesale_price: price,
+            recommended_retail_price: submission.recommended_retail_price == null ? null : Number(submission.recommended_retail_price),
+            currency: String(submission.currency ?? "USD"),
+            category_id: safeId(submission.category_id),
+            image_url: null,
+            stock_quantity: submission.available_quantity == null ? null : Number(submission.available_quantity),
+            slots_available: null,
+            quality: "Standard",
+            status: "draft",
+          });
+          productId = safeId(created[0]?.id);
+        }
+        data = await db("supplier_product_submissions?id=eq." + id, "PATCH", {
+          status: decision,
+          product_id: productId,
+          admin_note: String(input.admin_note ?? "").trim().slice(0, 1000) || null,
+          reviewed_at: new Date().toISOString(),
+          updated_at: new Date().toISOString(),
         });
         break;
       }
