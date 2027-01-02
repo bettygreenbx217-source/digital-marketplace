@@ -44,6 +44,10 @@ const money = (amount: number) =>
 
 export default function App() {
   const currentPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  const authParams = new URLSearchParams(window.location.search);
+  const authHash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+  const isResellerAuthCallback = currentPath === "/" && (authParams.has("code") || authParams.has("token_hash") || authHash.has("access_token") || authHash.has("error") || authHash.has("error_description"));
+  if (isResellerAuthCallback) return <ResellerDashboard />;
   if (currentPath === "/admin/video") return <PromoVideoDashboard />;
   if (currentPath === "/admin") return <AdminMiniApp />;
   if (currentPath === "/dashboard/products") return <ProductDashboard />;
