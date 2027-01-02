@@ -85,7 +85,7 @@ Deno.serve(async (req: Request) => {
   if (origin && !allowedOrigins.has(origin)) return reply({ error: "Origin not allowed." }, 403, origin);
   try {
     const input = await req.json();
-    if (!(await verifyInitData(String(input.initData ?? "")))) return reply({ error: "Open the admin dashboard from ShopNigeria_bot to continue." }, 401, origin);
+    if (!(await verifyInitData(String(input.initData ?? "")))) return reply({ error: "Open the admin dashboard from the official PlugMarket admin bot to continue." }, 401, origin);
     const action = String(input.action ?? "");
     let data: unknown;
     switch (action) {
