@@ -6,6 +6,7 @@ import PromoVideoDashboard from "./pages/PromoVideoDashboard";
 import ResellerDashboard from "./pages/ResellerDashboard";
 import ResellerStorefront from "./pages/ResellerStorefront";
 import CategoryIcon from "./components/CategoryIcon";
+import PlugMarketHome from "./pages/PlugMarketHome";
 
 type Language = "en" | "fr" | "es";
 const translations: Record<Language, Record<string,string>> = { en: {}, fr: {"SECURE CHECKOUT":"PAIEMENT SÉCURISÉ","Checkout":"Paiement","Back to PlugMarket":"Retour à PlugMarket","Payment method":"Mode de paiement","Full name":"Nom complet","Email (optional)":"E-mail (facultatif)","Phone number":"Numéro de téléphone","Payment receipt":"Reçu de paiement","Submit order and receipt":"Envoyer la commande et le reçu","Submitting order…":"Envoi de la commande…","Order submitted":"Commande envoyée","Back to marketplace":"Retour à la boutique","THE MARKETPLACE":"LA BOUTIQUE","Categories.":"Catégories.","Get straight to it.":"Trouvez rapidement ce que vous cherchez.","Loading…":"Chargement…","Search services and products":"Rechercher des services et produits","All categories":"Toutes les catégories","In stock":"En stock","Out of stock":"Rupture de stock","Featured":"En vedette","View services":"Voir les services","Available":"Disponible","More information coming soon.":"Plus d’informations bientôt.","Loading products…":"Chargement des produits…","No matching products":"Aucun produit correspondant","Try another search or category.":"Essayez une autre recherche ou catégorie.","Back to categories":"Retour aux catégories","Unlimited stock":"Stock illimité","Buy":"Acheter","Buy now":"Acheter maintenant","Sold out":"Épuisé","Available services":"Services disponibles","Continue to checkout":"Passer au paiement","Continue browsing":"Continuer la navigation","Home":"Accueil","Catalog":"Catalogue","Search":"Rechercher","Favorites":"Favoris","Profile":"Profil"}, es: {"SECURE CHECKOUT":"PAGO SEGURO","Checkout":"Pago","Back to PlugMarket":"Volver a PlugMarket","Payment method":"Método de pago","Full name":"Nombre completo","Email (optional)":"Correo electrónico (opcional)","Phone number":"Número de teléfono","Payment receipt":"Comprobante de pago","Submit order and receipt":"Enviar pedido y comprobante","Submitting order…":"Enviando pedido…","Order submitted":"Pedido enviado","Back to marketplace":"Volver al mercado","THE MARKETPLACE":"EL MERCADO","Categories.":"Categorías.","Get straight to it.":"Encuentra lo que necesitas.","Loading…":"Cargando…","Search services and products":"Buscar servicios y productos","All categories":"Todas las categorías","In stock":"Disponible","Out of stock":"Agotado","Featured":"Destacado","View services":"Ver servicios","Available":"Disponible","More information coming soon.":"Más información próximamente.","Loading products…":"Cargando productos…","No matching products":"No hay productos coincidentes","Try another search or category.":"Prueba otra búsqueda o categoría.","Back to categories":"Volver a categorías","Unlimited stock":"Stock ilimitado","Buy":"Comprar","Buy now":"Comprar ahora","Sold out":"Agotado","Available services":"Servicios disponibles","Continue to checkout":"Continuar al pago","Continue browsing":"Seguir explorando","Home":"Inicio","Catalog":"Catálogo","Search":"Buscar","Favorites":"Favoritos","Profile":"Perfil"} };
@@ -55,6 +56,7 @@ export default function App() {
   if (currentPath.startsWith("/store/")) return <ResellerStorefront slug={decodeURIComponent(currentPath.slice("/store/".length))} />;
   const legacyGrowthRoute = currentPath.startsWith("/grow/");
   if (legacyGrowthRoute) return <ResellerDashboard />;
+  if (currentPath === "/") return <PlugMarketHome />;
   const [referralCode] = useState(() => { const params = new URLSearchParams(window.location.search); const incoming = (params.get("ref") || "").trim().toUpperCase(); if (incoming) window.localStorage.setItem("plugmarket-referral-code", incoming); return incoming || window.localStorage.getItem("plugmarket-referral-code") || ""; });
   const [language, setLanguage] = useState<Language>(() => { const saved = window.localStorage.getItem("plugmarket-language"); return saved === "fr" || saved === "es" ? saved : "en"; });
   const t = (value: string) => tr(language, value);
@@ -508,7 +510,7 @@ export default function App() {
 
   async function handleCheckoutSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!checkoutProduct || (subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || !receiptFile) { setCheckoutMessage("Choose an available service and attach your payment receipt."); return; }
+    if (!resellerCheckoutId || !resellerCheckout || !checkoutProduct || (subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || !receiptFile) { setCheckoutMessage("Choose an available service and attach your payment receipt."); return; }
     if (receiptFile.size > 5 * 1024 * 1024) { setCheckoutMessage("Receipt must be smaller than 5 MB."); return; }
     setCheckoutBusy(true);
     setCheckoutMessage("");
@@ -545,8 +547,8 @@ export default function App() {
           <h1 style={{ font: '600 30px "Space Grotesk"', margin: "12px 0" }}>{t("Checkout")}</h1>
           {loading ? <p style={{ color: "#aeb7c4" }}>Loading your selected product…</p> :
             loadError ? <p style={{ color: "#ffb4b4" }}>{loadError}</p> :
-            (!checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || (resellerCheckoutId && (resellerCheckoutLoading || !resellerCheckout))) ? <div>
-              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!checkoutProduct ? "We couldn't identify the product for this checkout." : resellerCheckoutId ? "This reseller does not currently have this product in stock. Return to the store and choose another product." : "This product has separate services. Please return and choose the service you want."}</p>
+            (!resellerCheckoutId || !checkoutProduct || (checkoutProduct && subProducts.some(s => s.product_id === checkoutProduct.id) && !checkoutService) || resellerCheckoutLoading || !resellerCheckout) ? <div>
+              <p style={{ color: "#aeb7c4", lineHeight: 1.7 }}>{!resellerCheckoutId ? "Customer orders must start from an approved reseller storefront. Please return to the reseller's store link." : !checkoutProduct ? "We couldn't identify the product for this checkout." : resellerCheckoutLoading || !resellerCheckout ? "This reseller does not currently have this product in stock. Return to the store and choose another product." : "This product has separate services. Please return and choose the service you want."}</p>
               <a className="hero-link" href="/">{t("Back to PlugMarket")}</a>
             </div> : <div>
               {checkoutProduct.image_url && <img src={checkoutProduct.image_url} alt={checkoutProduct.name} style={{ width: "100%", maxHeight: 220, objectFit: "cover", borderRadius: 12, margin: "16px 0" }} />}
