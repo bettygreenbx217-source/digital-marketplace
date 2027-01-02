@@ -17,7 +17,7 @@ async function adminRequest(action: string, extra: Record<string, unknown> = {})
     await new Promise(resolve => setTimeout(resolve, 100));
     initData = window.Telegram?.WebApp?.initData || sessionStorage.getItem("pm_telegram_init_data") || "";
   }
-  if (!initData) throw new Error("Telegram did not provide launch verification. Close this Mini App, return to @ShopNigeria_bot, and tap Open Admin Dashboard again.");
+  if (!initData) throw new Error("Telegram did not provide launch verification. Close this Mini App, return to the official PlugMarket admin bot, and tap Open Admin Dashboard again.");
   const response = await fetch(ADMIN_API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ initData, action, ...extra }) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error ?? "Admin request failed.");
